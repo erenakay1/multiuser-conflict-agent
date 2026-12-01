@@ -611,6 +611,59 @@ def detect_eval(
     typer.echo(f"→ {run_dir}")
 
 
+@app.command("dataset-stats")
+def dataset_stats_cmd(
+    name: Annotated[str, typer.Option(help="Sonuç klasörü eki")] = "dataset-stats",
+    app_config: AppConfigOpt = DEFAULT_CONFIG_PATH,
+) -> None:
+    """Veri seti istatistikleri → results/<tarih>_dataset-stats/{stats.json, stats.md}."""
+    from mucon.eval.dataset_stats import dataset_stats, stats_markdown
+    from mucon.sim.scenario_generator import ScenarioGenerator
+
+    cfg = load_config(app_config)
+    scenarios = ScenarioGenerator.load(_abs(cfg.paths.scenarios_dir))
+    stats = dataset_stats(scenarios, _gold_labels(cfg, scenarios))
+    run_dir = _abs(cfg.paths.results_dir) / f"{date.today().isoformat()}_{name}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "stats.json").write_text(
+        json.dumps(stats, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    md = stats_markdown(stats)
+    (run_dir / "stats.md").write_text(md, encoding="utf-8")
+    typer.echo(md)
+    typer.echo(f"→ {run_dir}")
+
+
+@app.command("error-analysis")
+def error_analysis_cmd(
+    run_dir: Annotated[Path, typer.Argument(help="detect-eval sonuç klasörü")],
+    examples: Annotated[int, typer.Option(help="Türe göre gösterilecek örnek sayısı")] = 8,
+    app_config: AppConfigOpt = DEFAULT_CONFIG_PATH,
+) -> None:
+    """detect-eval tahminlerinin hata analizi → <run_dir>/{errors.json, errors.md}."""
+    from mucon.eval.error_analysis import analyze_errors, errors_markdown
+    from mucon.eval.metrics import gold_pairs
+    from mucon.sim.scenario_generator import ScenarioGenerator
+
+    cfg = load_config(app_config)
+    path = _abs(run_dir)
+    rows = [
+        json.loads(line)
+        for line in (path / "predictions.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    ids = {r["scenario_id"] for r in rows}
+    scenarios = [s for s in ScenarioGenerator.load(_abs(cfg.paths.scenarios_dir)) if s.id in ids]
+    analysis = analyze_errors(rows, gold_pairs(_gold_labels(cfg, scenarios)), scenarios)
+    (path / "errors.json").write_text(
+        json.dumps(analysis, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    md = errors_markdown(analysis, examples=examples)
+    (path / "errors.md").write_text(md, encoding="utf-8")
+    for det, a in analysis.items():
+        typer.echo(f"{det:<14} FN={a['n_fn']:<4} FP={a['n_fp']:<4} {a['fp_by_scenario_kind']}")
+    typer.echo(f"→ {path / 'errors.md'}")
+
+
 @app.command()
 def run(
     config: ConfigOpt = Path("configs/experiments/example.yaml"),
