@@ -319,6 +319,133 @@ def extract_eval(
     typer.echo(f"→ {run_dir}")
 
 
+def _make_detector(name: str, db: VenueDB, llm: object) -> object:
+    """Dedektör örneği (yapıcıları farklı olduğu için tek yerde kurulur)."""
+    from mucon.detect import DETECTORS
+
+    cls = DETECTORS.get(name)
+    if cls is None:
+        raise typer.BadParameter(f"bilinmeyen dedektör: {name} ({', '.join(DETECTORS)})")
+    if name == "oracle":
+        return cls(db)  # type: ignore[call-arg]
+    if name == "llm_zero_shot":
+        return cls(llm)  # type: ignore[call-arg]
+    return cls()
+
+
+@app.command()
+def simulate(
+    n: Annotated[int, typer.Option("--n", help="Senaryo sayısı (baştan)")] = 20,
+    strategies: Annotated[
+        str, typer.Option(help="Virgülle stratejiler")
+    ] = "s0_naive,s1_last_wins,s2_hierarchy",
+    detector: Annotated[str, typer.Option(help="Dedektör")] = "oracle",
+    gold: Annotated[
+        bool,
+        typer.Option("--gold/--extract", help="Sabit mesajlarda altın kısıtlar / çıkarıcı"),
+    ] = True,
+    max_interruptions: Annotated[int, typer.Option(help="Oturum başına en fazla kesinti")] = 2,
+    experiment: Annotated[
+        bool, typer.Option("--experiment", help="EXPERIMENT_MODEL (API) kullan")
+    ] = False,
+    yes: Annotated[bool, typer.Option("--yes", help="API maliyet onayını atla")] = False,
+    name: Annotated[str, typer.Option(help="Sonuç klasörü eki")] = "simulate",
+    app_config: AppConfigOpt = DEFAULT_CONFIG_PATH,
+) -> None:
+    """Senaryoları agent + simüle kullanıcılarla oynat (strateji × dedektör)."""
+    from mucon.agent.planner_agent import PlannerAgent
+    from mucon.extract.constraint_extractor import ConstraintExtractor
+    from mucon.llm.client import LLMClient
+    from mucon.sim.episode import Episode
+    from mucon.sim.scenario_generator import ScenarioGenerator
+    from mucon.sim.simulated_user import SimulatedUser
+    from mucon.strategies import STRATEGIES
+
+    cfg = load_config(app_config)
+    db = _venue_db(cfg, create=False)
+    scenarios = ScenarioGenerator.load(_abs(cfg.paths.scenarios_dir))[:n]
+    names = [x.strip() for x in strategies.split(",") if x.strip()]
+    unknown = [x for x in names if x not in STRATEGIES]
+    if unknown:
+        raise typer.BadParameter(f"bilinmeyen strateji: {unknown}")
+    llm = LLMClient.from_config(cfg, experiment=experiment)
+    if llm.provider != "ollama" and not yes:
+        n_msgs = sum(len(sc.user_messages()) for sc in scenarios)
+        calls = len(names) * (0 if gold else n_msgs) + len(names) * len(scenarios) * 2
+        typer.confirm(
+            f"{llm.provider}/{llm.model} ile en fazla ~{calls} çağrı (~{calls * 900} token) "
+            "yapılabilir. Devam?",
+            abort=True,
+        )
+    g = cfg.generation
+    extractor = ConstraintExtractor(
+        llm, dates=planning_window(g.window_start, g.window_days), seed=cfg.seed
+    )
+    det = _make_detector(detector, db, llm)
+
+    run_dir = _abs(cfg.paths.results_dir) / f"{date.today().isoformat()}_{name}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(app_config, run_dir / "config.yaml")
+    runs, transcripts = [], []
+    for sc in scenarios:
+        for strat_name in names:
+            agent = PlannerAgent(llm, extractor, det, STRATEGIES[strat_name](), db)  # type: ignore[arg-type]
+            users = [SimulatedUser(p, llm, seed=cfg.seed, venue_db=db) for p in sc.personas]
+            ep = Episode(
+                sc, agent, users, db, gold_constraints=gold, max_interruptions=max_interruptions
+            )
+            res = ep.run(run_id=ep.session.id, experiment=name, seed=cfg.seed)
+            runs.append(res)
+            transcripts.append(
+                {
+                    "run_id": res.run_id,
+                    "messages": [m.model_dump(mode="json") for m in ep.session.messages],
+                }
+            )
+            flag = "ok " if res.task_success else "-- "
+            typer.echo(f"{flag}{res.run_id}  turns={res.n_turns} int={res.n_interruptions}")
+
+    (run_dir / "runs.jsonl").write_text(
+        "".join(r.model_dump_json() + "\n" for r in runs), encoding="utf-8"
+    )
+    (run_dir / "transcripts.jsonl").write_text(
+        "".join(json.dumps(t, ensure_ascii=False) + "\n" for t in transcripts), encoding="utf-8"
+    )
+    summary = {
+        "model": llm.model,
+        "provider": str(llm.provider),
+        "detector": detector,
+        "gold_constraints": gold,
+        "n_scenarios": len(scenarios),
+        "n_calls": llm.n_calls,
+        "usage": llm.total_usage.model_dump(),
+        "strategies": summarize_runs(runs),
+    }
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    typer.echo(json.dumps(summary["strategies"], indent=2))
+    typer.echo(f"→ {run_dir}")
+
+
+def summarize_runs(runs: list) -> dict[str, dict[str, float]]:  # type: ignore[type-arg]
+    """Strateji başına özet: başarı oranı, ortalama ve en düşük memnuniyet, kesinti, tur."""
+    from statistics import mean
+
+    out: dict[str, dict[str, float]] = {}
+    for strat in dict.fromkeys(r.strategy for r in runs):
+        rs = [r for r in runs if r.strategy == strat]
+        sats = [r.user_satisfaction for r in rs if r.user_satisfaction]
+        out[strat] = {
+            "n": len(rs),
+            "task_success": mean(r.task_success for r in rs),
+            "mean_satisfaction": mean(mean(s.values()) for s in sats) if sats else 0.0,
+            "min_satisfaction": mean(min(s.values()) for s in sats) if sats else 0.0,
+            "interruptions": mean(r.n_interruptions for r in rs),
+            "turns": mean(r.n_turns for r in rs),
+            "errors": sum(r.error is not None for r in rs),
+        }
+    return out
+
+
 @app.command("detect-eval")
 def detect_eval(config: ConfigOpt = Path("configs/experiments/example.yaml")) -> None:
     """Çakışma dedektörlerini etiketli veride değerlendir (P/R/F1)."""
