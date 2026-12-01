@@ -147,16 +147,26 @@ class Message(_Model):
 
 
 class Conflict(_Model):
-    """Bir dedektörün tespit ettiği çakışma."""
+    """Bir dedektörün tespit ettiği çakışma.
+
+    Kısıt düzeyindeki dedektörler `constraint_ids` doldurur; metin düzeyindeki dedektörler
+    (zero-shot LLM) yalnızca `message_ids` verebilir. İkisinden biri en az iki öğe içermeli.
+    """
 
     id: str
-    constraint_ids: list[str] = Field(min_length=2)
+    constraint_ids: list[str] = Field(default_factory=list)
     user_ids: list[str] = Field(min_length=1)
     type: ConflictType
     detector: str
     confidence: float = Field(1.0, ge=0.0, le=1.0)
     message_ids: list[str] = Field(default_factory=list)
     description: str = ""
+
+    @model_validator(mode="after")
+    def _two_sides(self) -> Conflict:
+        if len(self.constraint_ids) < 2 and len(self.message_ids) < 2:
+            raise ValueError("çakışma en az iki kısıt ya da iki mesaj içermeli")
+        return self
 
 
 class ConflictLabel(_Model):
@@ -230,6 +240,20 @@ class Scenario(_Model):
         return sorted(
             (m for m in self.scripted_messages if m.role == MessageRole.USER), key=lambda m: m.turn
         )
+
+
+class DetectedPair(_Model):
+    """Zero-shot dedektörün LLM'den beklediği tek çakışma: numaralı iki mesaj ve tür."""
+
+    a: int = Field(ge=1, description="Birinci mesajın numarası (1'den başlar)")
+    b: int = Field(ge=1, description="İkinci mesajın numarası")
+    type: ConflictType
+
+
+class DetectionResult(_Model):
+    """Zero-shot dedektörün yapılandırılmış LLM çıktısı."""
+
+    conflicts: list[DetectedPair] = Field(default_factory=list)
 
 
 class ExtractedConstraint(_Model):
