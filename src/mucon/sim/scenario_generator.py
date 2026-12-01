@@ -1,6 +1,8 @@
 """Gizli tercihli kullanıcılardan oluşan etkinlik planlama senaryoları üretir.
 
-v0 (şablon tabanlı, LLM'siz) yöntemi:
+v1 (şablon tabanlı, LLM'siz) yöntemi — v0'dan tek farkı: öneri kalıbıyla ("How about X?",
+"I vote for X.") yazılan mesajların kısıtı `Strength.SOFT` olur (karar 0002 §2). Çakışma
+etiketleri güçten bağımsızdır.
 1. Bir **hedef plan** (mekan + tarih + saat) seçilir. Arka plan kısıtlarının hepsi bu hedefle
    sağlanır, bu yüzden aralarında çakışma olmaz.
 2. Senaryo türüne göre tek bir kısıt çifti eklenir:
@@ -46,7 +48,7 @@ from mucon.schemas import (
     UserPersona,
     Venue,
 )
-from mucon.sim.templates import PERSONAS, USER_NAMES, render
+from mucon.sim.templates import PERSONAS, USER_NAMES, render_with_strength
 
 T = ConstraintType
 Op = Operator
@@ -127,14 +129,18 @@ class ScenarioGenerator:
 
     # ------------------------------------------------------------------ public
 
-    def generate(self, n: int) -> list[Scenario]:
-        """`n` senaryo üretir. Çakışma türleri dengeli dağıtılır."""
+    def generate(self, n: int, *, start: int = 1) -> list[Scenario]:
+        """`n` senaryo üretir. Çakışma türleri dengeli dağıtılır.
+
+        `start`: ilk senaryonun numarası (`sc-0051` için 51). Var olan bir sete ek üretirken
+        kullanılır; farklı bir seed ile birlikte verilmelidir.
+        """
         rng = random.Random(self.seed)
         kinds = self._plan_kinds(n, rng)
         scenarios: list[Scenario] = []
         for i, kind in enumerate(kinds):
             sub_seed = rng.randrange(2**31)
-            scenarios.append(self._generate_one(f"sc-{i + 1:04d}", kind, sub_seed))
+            scenarios.append(self._generate_one(f"sc-{start + i:04d}", kind, sub_seed))
         return scenarios
 
     @staticmethod
@@ -359,7 +365,7 @@ class ScenarioGenerator:
         for turn, idx in enumerate(order):
             u, c, revision = draft.items[idx]
             mid, cid = f"m{turn + 1}", f"c{turn + 1}"
-            text = render(c, rng, revision=revision)
+            text, strength = render_with_strength(c, rng, revision=revision)
             messages.append(
                 Message(id=mid, role=MessageRole.USER, user_id=users[u].id, turn=turn, text=text)
             )
@@ -370,6 +376,7 @@ class ScenarioGenerator:
                         "user_id": users[u].id,
                         "source_message_id": mid,
                         "raw_text": text,
+                        "strength": strength,
                     }
                 )
             )

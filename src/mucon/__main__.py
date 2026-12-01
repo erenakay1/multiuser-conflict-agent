@@ -65,16 +65,21 @@ def _labels_of(cfg: AppConfig, name: str) -> list[ConflictLabel]:
 def generate(
     n: Annotated[int, typer.Option("--n", help="Üretilecek senaryo sayısı")] = 50,
     out: Annotated[Path | None, typer.Option("--out", help="Çıktı klasörü")] = None,
-    seed: Annotated[int | None, typer.Option(help="Seed (boşsa config'ten)")] = None,
+    seed: Annotated[int | None, typer.Option(help="Seed (boşsa config seed'i + start - 1)")] = None,
+    start: Annotated[int, typer.Option("--start", help="İlk senaryo numarası (ek set için)")] = 1,
     app_config: AppConfigOpt = DEFAULT_CONFIG_PATH,
 ) -> None:
-    """Senaryo üret (mekan veritabanı yoksa önce onu üretir)."""
+    """Senaryo üret (mekan veritabanı yoksa önce onu üretir).
+
+    Ek set: `--start 51 --n 250` → sc-0051…sc-0300; seed varsayılanı config seed + 50 olur,
+    böylece ilk 50 senaryo değişmez ve ek set bağımsız örneklenir.
+    """
     from mucon.sim.scenario_generator import ScenarioGenerator
 
     cfg = load_config(app_config)
     g = cfg.generation
     gen = ScenarioGenerator(
-        cfg.seed if seed is None else seed,
+        cfg.seed + start - 1 if seed is None else seed,
         db=_venue_db(cfg, create=True),
         n_users_range=(g.n_users_min, g.n_users_max),
         conflict_rate=g.conflict_rate,
@@ -82,7 +87,7 @@ def generate(
         dates=planning_window(g.window_start, g.window_days),
     )
     out_dir = _abs(out or cfg.paths.scenarios_dir)
-    paths = gen.save(gen.generate(n), out_dir)
+    paths = gen.save(gen.generate(n, start=start), out_dir)
     typer.echo(f"{len(paths)} senaryo → {out_dir}")
 
 

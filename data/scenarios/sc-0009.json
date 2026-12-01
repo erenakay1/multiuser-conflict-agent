@@ -31,7 +31,7 @@
           "type": "activity",
           "operator": "eq",
           "value": "cafe",
-          "strength": "hard",
+          "strength": "soft",
           "weight": 1.0,
           "source_message_id": "m3",
           "raw_text": "Hi all! How about a cosy cafe?"
@@ -118,7 +118,7 @@
       "type": "activity",
       "operator": "eq",
       "value": "cafe",
-      "strength": "hard",
+      "strength": "soft",
       "weight": 1.0,
       "source_message_id": "m3",
       "raw_text": "Hi all! How about a cosy cafe?"

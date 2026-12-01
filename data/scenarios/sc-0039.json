@@ -17,7 +17,7 @@
           "type": "activity",
           "operator": "eq",
           "value": "bowling",
-          "strength": "hard",
+          "strength": "soft",
           "weight": 1.0,
           "source_message_id": "m2",
           "raw_text": "Hi all! I vote for bowling."
@@ -168,7 +168,7 @@
       "type": "activity",
       "operator": "eq",
       "value": "bowling",
-      "strength": "hard",
+      "strength": "soft",
       "weight": 1.0,
       "source_message_id": "m2",
       "raw_text": "Hi all! I vote for bowling."
