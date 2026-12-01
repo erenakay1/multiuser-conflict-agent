@@ -156,3 +156,27 @@ def is_suggestion(text: str) -> bool:
             body = body[len(prefix) :]
             break
     return body.startswith("How about ") or body.startswith("I vote for ")
+
+
+OPERATOR_PHRASES: dict[Operator, str] = {
+    Op.EQ: "must be",
+    Op.NEQ: "must not be",
+    Op.LTE: "at most",
+    Op.GTE: "at least",
+    Op.IN: "one of",
+    Op.NOT_IN: "none of",
+}
+
+
+def describe(constraint: Constraint) -> str:
+    """Kısıtın kısa İngilizce tarifi (simüle kullanıcı istemleri için), ör. 'date must be ...'."""
+    c = constraint
+    if c.type == T.ACCESSIBILITY:
+        return "the venue must be wheelchair accessible"
+    if c.type == T.DIET and c.operator == Op.EQ:
+        return f"the menu must have {format_value(c.type, c.value)} options"
+    unit = " TL per person" if c.type == T.BUDGET else ""
+    if c.type == T.CAPACITY:
+        unit = " people"
+    label = {T.TIME: "start time", T.CAPACITY: "venue capacity"}.get(c.type, c.type.value)
+    return f"{label} {OPERATOR_PHRASES[c.operator]} {format_value(c.type, c.value)}{unit}"
