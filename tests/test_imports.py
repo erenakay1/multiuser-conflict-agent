@@ -32,7 +32,7 @@ def test_registries() -> None:
         "s3_compromise",
         "s4_group_vote",
     }
-    assert set(DETECTORS) == {"rule_based", "llm_zero_shot", "deberta"}
+    assert set(DETECTORS) == {"rule_based", "llm_zero_shot", "deberta", "oracle"}
 
 
 def test_cli_help_lists_commands() -> None:
