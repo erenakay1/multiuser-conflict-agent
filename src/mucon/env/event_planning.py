@@ -44,6 +44,10 @@ ACTIVITIES: dict[str, tuple[tuple[int, int], tuple[int, int]]] = {
     "cinema": ((200, 400), (20, 200)),
 }
 
+# Sağduyu kuralları (modül açıklaması). Mekan üretimi ve kural tabanlı dedektör bunları kullanır.
+EXCLUDED_DIETS: dict[str, frozenset[str]] = {"steakhouse": frozenset({"vegan", "vegetarian"})}
+INACCESSIBLE_ACTIVITIES: frozenset[str] = frozenset({"rooftop_bar"})
+
 DEFAULT_WINDOW_START = "2026-12-04"  # cuma
 DEFAULT_WINDOW_DAYS = 10
 
@@ -119,9 +123,9 @@ def generate_mock_venues(
         activity = activities[i % len(activities)]  # her türden dengeli sayıda mekan
         (pmin, pmax), (cmin, cmax) = ACTIVITIES[activity]
         diets = [d for d in DIETS if rng.random() < 0.5]
-        if activity == "steakhouse":
-            diets = [d for d in diets if d not in ("vegan", "vegetarian")]
-        accessible = activity != "rooftop_bar" and rng.random() < 0.6
+        excluded = EXCLUDED_DIETS.get(activity, frozenset())
+        diets = [d for d in diets if d not in excluded]
+        accessible = activity not in INACCESSIBLE_ACTIVITIES and rng.random() < 0.6
         venues.append(
             Venue(
                 id=f"v{i + 1:03d}",
