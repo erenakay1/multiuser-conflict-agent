@@ -28,6 +28,10 @@ def c(t: ConstraintType, op: Operator, v: ConstraintValue, user: str = "u1") -> 
         (c(T.ACCESSIBILITY, Op.EQ, True), c(T.ACTIVITY, Op.EQ, "rooftop_bar", "u2"), "indirect"),
         (c(T.CAPACITY, Op.GTE, 15), c(T.ACTIVITY, Op.EQ, "escape_room", "u2"), "indirect"),
         (c(T.DIET, Op.EQ, "vegan"), c(T.DIET, Op.NEQ, "vegan", "u2"), "direct"),
+        # çıkarıcı tek değeri liste olarak yazabilir (in ["vegan"])
+        (c(T.DIET, Op.IN, ["vegan"]), c(T.ACTIVITY, Op.EQ, "steakhouse", "u2"), "indirect"),
+        (c(T.DIET, Op.IN, ["vegan"]), c(T.DIET, Op.NEQ, "vegan", "u2"), "direct"),
+        (c(T.DIET, Op.IN, ["vegan", "halal"]), c(T.ACTIVITY, Op.EQ, "steakhouse", "u2"), None),
         # zor negatifler (near-miss) ve ilgisiz çiftler
         (c(T.BUDGET, Op.LTE, 500), c(T.BUDGET, Op.LTE, 800, "u2"), None),
         (c(T.DATE, Op.EQ, "2026-12-04"), c(T.DATE, Op.IN, ["2026-12-04", "2026-12-06"]), None),

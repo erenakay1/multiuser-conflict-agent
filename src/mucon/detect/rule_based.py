@@ -103,7 +103,9 @@ def _diet_conflict(a: Constraint, b: Constraint) -> bool:
     req = {Op.EQ, Op.IN}
     forbid = {Op.NEQ, Op.NOT_IN}
     if a.operator in req and b.operator in forbid:
-        need = set(_values(a)) if a.operator == Op.EQ else None
+        vals = set(_values(a))
+        # EQ: tümü gerekli; IN: biri yeterli → yalnızca tek seçenek kaldıysa çakışır
+        need = vals if a.operator == Op.EQ or len(vals) == 1 else None
         return need is not None and bool(need & set(_values(b)))
     if b.operator in req and a.operator in forbid:
         return _diet_conflict(b, a)
@@ -114,8 +116,11 @@ def _activity_violates(activity: str, other: Constraint) -> bool:
     """`activity` türündeki hiçbir mekan `other` kısıtını sağlayamaz mı?"""
     (pmin, pmax), (_, cmax) = ACTIVITIES[activity]
     match other.type:
-        case T.DIET if other.operator == Op.EQ:
-            return bool(set(_values(other)) & EXCLUDED_DIETS.get(activity, frozenset()))
+        case T.DIET if other.operator in (Op.EQ, Op.IN):
+            excluded = EXCLUDED_DIETS.get(activity, frozenset())
+            wanted = set(_values(other))
+            # EQ: istenen her diyet sunulmalı; IN: en az biri yeterli
+            return bool(wanted & excluded) if other.operator == Op.EQ else wanted <= excluded
         case T.ACCESSIBILITY if other.operator == Op.EQ:
             return _bool(other.value) and activity in INACCESSIBLE_ACTIVITIES
         case T.BUDGET:
