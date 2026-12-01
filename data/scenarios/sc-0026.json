@@ -28,7 +28,7 @@
           "type": "activity",
           "operator": "eq",
           "value": "fine_dining",
-          "strength": "hard",
+          "strength": "soft",
           "weight": 1.0,
           "source_message_id": "m3",
           "raw_text": "I vote for a fine-dining restaurant."
@@ -208,7 +208,7 @@
       "type": "activity",
       "operator": "eq",
       "value": "fine_dining",
-      "strength": "hard",
+      "strength": "soft",
       "weight": 1.0,
       "source_message_id": "m3",
       "raw_text": "I vote for a fine-dining restaurant."

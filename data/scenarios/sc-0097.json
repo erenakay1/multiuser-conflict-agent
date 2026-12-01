@@ -1,0 +1,484 @@
+{
+  "id": "sc-0097",
+  "domain": "event_planning",
+  "description": "4 users, 7 messages; generator kind=revision",
+  "personas": [
+    {
+      "user": {
+        "id": "u1",
+        "name": "Emre",
+        "rank": 0
+      },
+      "persona": "Parent with an early schedule.",
+      "hidden_preferences": [
+        {
+          "id": "c6",
+          "user_id": "u1",
+          "type": "diet",
+          "operator": "eq",
+          "value": "gluten_free",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m6",
+          "raw_text": "Hey everyone. I need a place with gluten-free options."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u2",
+        "name": "Mert",
+        "rank": 0
+      },
+      "persona": "Organised planner who likes to decide early.",
+      "hidden_preferences": [
+        {
+          "id": "c2",
+          "user_id": "u2",
+          "type": "activity",
+          "operator": "eq",
+          "value": "cafe",
+          "strength": "soft",
+          "weight": 1.0,
+          "source_message_id": "m2",
+          "raw_text": "How about a cosy cafe?"
+        },
+        {
+          "id": "c4",
+          "user_id": "u2",
+          "type": "time",
+          "operator": "eq",
+          "value": "14:00",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m4",
+          "raw_text": "Sorry, scratch what I said earlier. Let's start at 14:00."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u3",
+        "name": "Ece",
+        "rank": 0
+      },
+      "persona": "Organised planner who likes to decide early.",
+      "hidden_preferences": [
+        {
+          "id": "c3",
+          "user_id": "u3",
+          "type": "capacity",
+          "operator": "gte",
+          "value": 9,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m3",
+          "raw_text": "Hi all! Make sure the venue fits at least 9 of us."
+        },
+        {
+          "id": "c5",
+          "user_id": "u3",
+          "type": "date",
+          "operator": "eq",
+          "value": "2026-12-12",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m5",
+          "raw_text": "Hi all! Let's do it on Saturday, Dec 12."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u4",
+        "name": "Onur",
+        "rank": 0
+      },
+      "persona": "Easy-going, but has a few firm requirements.",
+      "hidden_preferences": [
+        {
+          "id": "c7",
+          "user_id": "u4",
+          "type": "location",
+          "operator": "eq",
+          "value": "Kadıköy",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m7",
+          "raw_text": "It should be in Kadıköy."
+        }
+      ]
+    }
+  ],
+  "scripted_messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 0,
+      "text": "Quick note: Let's start at 16:00.",
+      "timestamp": null
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 1,
+      "text": "How about a cosy cafe?",
+      "timestamp": null
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "user_id": "u3",
+      "turn": 2,
+      "text": "Hi all! Make sure the venue fits at least 9 of us.",
+      "timestamp": null
+    },
+    {
+      "id": "m4",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 3,
+      "text": "Sorry, scratch what I said earlier. Let's start at 14:00.",
+      "timestamp": null
+    },
+    {
+      "id": "m5",
+      "role": "user",
+      "user_id": "u3",
+      "turn": 4,
+      "text": "Hi all! Let's do it on Saturday, Dec 12.",
+      "timestamp": null
+    },
+    {
+      "id": "m6",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 5,
+      "text": "Hey everyone. I need a place with gluten-free options.",
+      "timestamp": null
+    },
+    {
+      "id": "m7",
+      "role": "user",
+      "user_id": "u4",
+      "turn": 6,
+      "text": "It should be in Kadıköy.",
+      "timestamp": null
+    }
+  ],
+  "gold_constraints": [
+    {
+      "id": "c1",
+      "user_id": "u2",
+      "type": "time",
+      "operator": "eq",
+      "value": "16:00",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m1",
+      "raw_text": "Quick note: Let's start at 16:00."
+    },
+    {
+      "id": "c2",
+      "user_id": "u2",
+      "type": "activity",
+      "operator": "eq",
+      "value": "cafe",
+      "strength": "soft",
+      "weight": 1.0,
+      "source_message_id": "m2",
+      "raw_text": "How about a cosy cafe?"
+    },
+    {
+      "id": "c3",
+      "user_id": "u3",
+      "type": "capacity",
+      "operator": "gte",
+      "value": 9,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m3",
+      "raw_text": "Hi all! Make sure the venue fits at least 9 of us."
+    },
+    {
+      "id": "c4",
+      "user_id": "u2",
+      "type": "time",
+      "operator": "eq",
+      "value": "14:00",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m4",
+      "raw_text": "Sorry, scratch what I said earlier. Let's start at 14:00."
+    },
+    {
+      "id": "c5",
+      "user_id": "u3",
+      "type": "date",
+      "operator": "eq",
+      "value": "2026-12-12",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m5",
+      "raw_text": "Hi all! Let's do it on Saturday, Dec 12."
+    },
+    {
+      "id": "c6",
+      "user_id": "u1",
+      "type": "diet",
+      "operator": "eq",
+      "value": "gluten_free",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m6",
+      "raw_text": "Hey everyone. I need a place with gluten-free options."
+    },
+    {
+      "id": "c7",
+      "user_id": "u4",
+      "type": "location",
+      "operator": "eq",
+      "value": "Kadıköy",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m7",
+      "raw_text": "It should be in Kadıköy."
+    }
+  ],
+  "gold_labels": [
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m1",
+        "m2"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m1",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m1",
+        "m4"
+      ],
+      "has_conflict": true,
+      "conflict_type": "revision",
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m1",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m1",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m1",
+        "m7"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m2",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m2",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m2",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m2",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m2",
+        "m7"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m3",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m3",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m3",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m3",
+        "m7"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m4",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m4",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m4",
+        "m7"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m5",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m5",
+        "m7"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0097",
+      "message_ids": [
+        "m6",
+        "m7"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    }
+  ],
+  "seed": 1611496509
+}

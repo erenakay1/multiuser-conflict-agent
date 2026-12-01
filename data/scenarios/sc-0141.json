@@ -1,0 +1,495 @@
+{
+  "id": "sc-0141",
+  "domain": "event_planning",
+  "description": "4 users, 7 messages; generator kind=direct",
+  "personas": [
+    {
+      "user": {
+        "id": "u1",
+        "name": "Ece",
+        "rank": 0
+      },
+      "persona": "Works long weekday hours and prefers relaxed plans.",
+      "hidden_preferences": [
+        {
+          "id": "c2",
+          "user_id": "u1",
+          "type": "activity",
+          "operator": "eq",
+          "value": "bowling",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m2",
+          "raw_text": "I really want to go to bowling."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u2",
+        "name": "Derya",
+        "rank": 0
+      },
+      "persona": "Foodie who cares most about the venue.",
+      "hidden_preferences": [
+        {
+          "id": "c1",
+          "user_id": "u2",
+          "type": "diet",
+          "operator": "eq",
+          "value": "halal",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m1",
+          "raw_text": "I need a place with halal options."
+        },
+        {
+          "id": "c4",
+          "user_id": "u2",
+          "type": "capacity",
+          "operator": "gte",
+          "value": 12,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m4",
+          "raw_text": "Okay! Make sure the venue fits at least 12 of us."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u3",
+        "name": "Ali",
+        "rank": 0
+      },
+      "persona": "Easy-going, but has a few firm requirements.",
+      "hidden_preferences": [
+        {
+          "id": "c3",
+          "user_id": "u3",
+          "type": "activity",
+          "operator": "eq",
+          "value": "fine_dining",
+          "strength": "soft",
+          "weight": 1.0,
+          "source_message_id": "m3",
+          "raw_text": "How about a fine-dining restaurant?"
+        },
+        {
+          "id": "c7",
+          "user_id": "u3",
+          "type": "location",
+          "operator": "eq",
+          "value": "Şişli",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m7",
+          "raw_text": "Hi all! Somewhere in Şişli would be ideal."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u4",
+        "name": "Deniz",
+        "rank": 0
+      },
+      "persona": "Easy-going, but has a few firm requirements.",
+      "hidden_preferences": [
+        {
+          "id": "c5",
+          "user_id": "u4",
+          "type": "budget",
+          "operator": "lte",
+          "value": 2700.0,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m5",
+          "raw_text": "Okay! My budget is 2700 TL max."
+        },
+        {
+          "id": "c6",
+          "user_id": "u4",
+          "type": "date",
+          "operator": "eq",
+          "value": "2026-12-04",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m6",
+          "raw_text": "I'm only free on Friday, Dec 4."
+        }
+      ]
+    }
+  ],
+  "scripted_messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 0,
+      "text": "I need a place with halal options.",
+      "timestamp": null
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 1,
+      "text": "I really want to go to bowling.",
+      "timestamp": null
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "user_id": "u3",
+      "turn": 2,
+      "text": "How about a fine-dining restaurant?",
+      "timestamp": null
+    },
+    {
+      "id": "m4",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 3,
+      "text": "Okay! Make sure the venue fits at least 12 of us.",
+      "timestamp": null
+    },
+    {
+      "id": "m5",
+      "role": "user",
+      "user_id": "u4",
+      "turn": 4,
+      "text": "Okay! My budget is 2700 TL max.",
+      "timestamp": null
+    },
+    {
+      "id": "m6",
+      "role": "user",
+      "user_id": "u4",
+      "turn": 5,
+      "text": "I'm only free on Friday, Dec 4.",
+      "timestamp": null
+    },
+    {
+      "id": "m7",
+      "role": "user",
+      "user_id": "u3",
+      "turn": 6,
+      "text": "Hi all! Somewhere in Şişli would be ideal.",
+      "timestamp": null
+    }
+  ],
+  "gold_constraints": [
+    {
+      "id": "c1",
+      "user_id": "u2",
+      "type": "diet",
+      "operator": "eq",
+      "value": "halal",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m1",
+      "raw_text": "I need a place with halal options."
+    },
+    {
+      "id": "c2",
+      "user_id": "u1",
+      "type": "activity",
+      "operator": "eq",
+      "value": "bowling",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m2",
+      "raw_text": "I really want to go to bowling."
+    },
+    {
+      "id": "c3",
+      "user_id": "u3",
+      "type": "activity",
+      "operator": "eq",
+      "value": "fine_dining",
+      "strength": "soft",
+      "weight": 1.0,
+      "source_message_id": "m3",
+      "raw_text": "How about a fine-dining restaurant?"
+    },
+    {
+      "id": "c4",
+      "user_id": "u2",
+      "type": "capacity",
+      "operator": "gte",
+      "value": 12,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m4",
+      "raw_text": "Okay! Make sure the venue fits at least 12 of us."
+    },
+    {
+      "id": "c5",
+      "user_id": "u4",
+      "type": "budget",
+      "operator": "lte",
+      "value": 2700.0,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m5",
+      "raw_text": "Okay! My budget is 2700 TL max."
+    },
+    {
+      "id": "c6",
+      "user_id": "u4",
+      "type": "date",
+      "operator": "eq",
+      "value": "2026-12-04",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m6",
+      "raw_text": "I'm only free on Friday, Dec 4."
+    },
+    {
+      "id": "c7",
+      "user_id": "u3",
+      "type": "location",
+      "operator": "eq",
+      "value": "Şişli",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m7",
+      "raw_text": "Hi all! Somewhere in Şişli would be ideal."
+    }
+  ],
+  "gold_labels": [
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m1",
+        "m2"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m1",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m1",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m1",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m1",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m1",
+        "m7"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m2",
+        "m3"
+      ],
+      "has_conflict": true,
+      "conflict_type": "direct",
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m2",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m2",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m2",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m2",
+        "m7"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m3",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m3",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m3",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m3",
+        "m7"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m4",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m4",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m4",
+        "m7"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m5",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m5",
+        "m7"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0141",
+      "message_ids": [
+        "m6",
+        "m7"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    }
+  ],
+  "seed": 1506277894
+}

@@ -1,0 +1,157 @@
+{
+  "id": "sc-0298",
+  "domain": "event_planning",
+  "description": "2 users, 3 messages; generator kind=near_miss",
+  "personas": [
+    {
+      "user": {
+        "id": "u1",
+        "name": "Zeynep",
+        "rank": 0
+      },
+      "persona": "Works long weekday hours and prefers relaxed plans.",
+      "hidden_preferences": [
+        {
+          "id": "c1",
+          "user_id": "u1",
+          "type": "budget",
+          "operator": "lte",
+          "value": 600.0,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m1",
+          "raw_text": "Hi all! My budget is 600 TL max."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u2",
+        "name": "Emre",
+        "rank": 0
+      },
+      "persona": "Night owl who enjoys late evenings.",
+      "hidden_preferences": [
+        {
+          "id": "c2",
+          "user_id": "u2",
+          "type": "budget",
+          "operator": "lte",
+          "value": 1100.0,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m2",
+          "raw_text": "Hey everyone. Let's keep it under 1100 TL per head."
+        },
+        {
+          "id": "c3",
+          "user_id": "u2",
+          "type": "activity",
+          "operator": "eq",
+          "value": "escape_room",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m3",
+          "raw_text": "I really want to go to an escape room."
+        }
+      ]
+    }
+  ],
+  "scripted_messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 0,
+      "text": "Hi all! My budget is 600 TL max.",
+      "timestamp": null
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 1,
+      "text": "Hey everyone. Let's keep it under 1100 TL per head.",
+      "timestamp": null
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 2,
+      "text": "I really want to go to an escape room.",
+      "timestamp": null
+    }
+  ],
+  "gold_constraints": [
+    {
+      "id": "c1",
+      "user_id": "u1",
+      "type": "budget",
+      "operator": "lte",
+      "value": 600.0,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m1",
+      "raw_text": "Hi all! My budget is 600 TL max."
+    },
+    {
+      "id": "c2",
+      "user_id": "u2",
+      "type": "budget",
+      "operator": "lte",
+      "value": 1100.0,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m2",
+      "raw_text": "Hey everyone. Let's keep it under 1100 TL per head."
+    },
+    {
+      "id": "c3",
+      "user_id": "u2",
+      "type": "activity",
+      "operator": "eq",
+      "value": "escape_room",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m3",
+      "raw_text": "I really want to go to an escape room."
+    }
+  ],
+  "gold_labels": [
+    {
+      "scenario_id": "sc-0298",
+      "message_ids": [
+        "m1",
+        "m2"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0298",
+      "message_ids": [
+        "m1",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0298",
+      "message_ids": [
+        "m2",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    }
+  ],
+  "seed": 1218445558
+}

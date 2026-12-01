@@ -1,0 +1,157 @@
+{
+  "id": "sc-0177",
+  "domain": "event_planning",
+  "description": "2 users, 3 messages; generator kind=range",
+  "personas": [
+    {
+      "user": {
+        "id": "u1",
+        "name": "Deniz",
+        "rank": 0
+      },
+      "persona": "Organised planner who likes to decide early.",
+      "hidden_preferences": [
+        {
+          "id": "c3",
+          "user_id": "u1",
+          "type": "budget",
+          "operator": "lte",
+          "value": 300.0,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m3",
+          "raw_text": "Hey everyone. Let's keep it under 300 TL per head."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u2",
+        "name": "Naz",
+        "rank": 0
+      },
+      "persona": "Parent with an early schedule.",
+      "hidden_preferences": [
+        {
+          "id": "c1",
+          "user_id": "u2",
+          "type": "budget",
+          "operator": "gte",
+          "value": 800.0,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m1",
+          "raw_text": "I'd rather go somewhere nicer, at least 800 TL per person."
+        },
+        {
+          "id": "c2",
+          "user_id": "u2",
+          "type": "location",
+          "operator": "eq",
+          "value": "Sarıyer",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m2",
+          "raw_text": "It should be in Sarıyer."
+        }
+      ]
+    }
+  ],
+  "scripted_messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 0,
+      "text": "I'd rather go somewhere nicer, at least 800 TL per person.",
+      "timestamp": null
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 1,
+      "text": "It should be in Sarıyer.",
+      "timestamp": null
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 2,
+      "text": "Hey everyone. Let's keep it under 300 TL per head.",
+      "timestamp": null
+    }
+  ],
+  "gold_constraints": [
+    {
+      "id": "c1",
+      "user_id": "u2",
+      "type": "budget",
+      "operator": "gte",
+      "value": 800.0,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m1",
+      "raw_text": "I'd rather go somewhere nicer, at least 800 TL per person."
+    },
+    {
+      "id": "c2",
+      "user_id": "u2",
+      "type": "location",
+      "operator": "eq",
+      "value": "Sarıyer",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m2",
+      "raw_text": "It should be in Sarıyer."
+    },
+    {
+      "id": "c3",
+      "user_id": "u1",
+      "type": "budget",
+      "operator": "lte",
+      "value": 300.0,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m3",
+      "raw_text": "Hey everyone. Let's keep it under 300 TL per head."
+    }
+  ],
+  "gold_labels": [
+    {
+      "scenario_id": "sc-0177",
+      "message_ids": [
+        "m1",
+        "m2"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0177",
+      "message_ids": [
+        "m1",
+        "m3"
+      ],
+      "has_conflict": true,
+      "conflict_type": "range",
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0177",
+      "message_ids": [
+        "m2",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    }
+  ],
+  "seed": 1661047494
+}

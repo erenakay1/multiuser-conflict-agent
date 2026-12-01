@@ -17,7 +17,7 @@
           "type": "activity",
           "operator": "eq",
           "value": "steakhouse",
-          "strength": "hard",
+          "strength": "soft",
           "weight": 1.0,
           "source_message_id": "m3",
           "raw_text": "I vote for a steakhouse."
@@ -160,7 +160,7 @@
       "type": "activity",
       "operator": "eq",
       "value": "steakhouse",
-      "strength": "hard",
+      "strength": "soft",
       "weight": 1.0,
       "source_message_id": "m3",
       "raw_text": "I vote for a steakhouse."

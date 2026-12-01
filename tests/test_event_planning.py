@@ -97,3 +97,22 @@ def test_hard_only_and_feasibility(db: VenueDB) -> None:
     assert check_hard_constraints(plan, [soft, hard], db) == [hard]
     assert find_feasible_plan([c(T.DATE, Op.EQ, "2026-12-04")], db) is not None
     assert find_feasible_plan([c(T.DATE, Op.EQ, "2026-12-04"), hard], db) is None
+
+
+def test_satisfies_uninterpretable_value_is_false() -> None:
+    from pathlib import Path
+
+    from mucon.env.event_planning import VenueDB, satisfies
+    from mucon.schemas import Constraint, ConstraintType, EventPlan, Operator
+
+    db = VenueDB.from_json(Path(__file__).resolve().parents[1] / "data/processed/venues.json")
+    v = db.venues[0]
+    plan = EventPlan(venue_id=v.id, date=v.available_dates[0], start_time="19:00")
+    bad = Constraint(
+        id="c",
+        user_id="u",
+        type=ConstraintType.CAPACITY,
+        operator=Operator.GTE,
+        value="the number of people in the group",
+    )
+    assert satisfies(plan, bad, db) is False

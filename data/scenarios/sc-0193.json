@@ -1,0 +1,157 @@
+{
+  "id": "sc-0193",
+  "domain": "event_planning",
+  "description": "2 users, 3 messages; generator kind=indirect",
+  "personas": [
+    {
+      "user": {
+        "id": "u1",
+        "name": "Ece",
+        "rank": 0
+      },
+      "persona": "Night owl who enjoys late evenings.",
+      "hidden_preferences": [
+        {
+          "id": "c1",
+          "user_id": "u1",
+          "type": "budget",
+          "operator": "lte",
+          "value": 400.0,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m1",
+          "raw_text": "My budget is 400 TL max."
+        },
+        {
+          "id": "c3",
+          "user_id": "u1",
+          "type": "location",
+          "operator": "eq",
+          "value": "Üsküdar",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m3",
+          "raw_text": "Okay! Somewhere in Üsküdar would be ideal."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u2",
+        "name": "Emre",
+        "rank": 0
+      },
+      "persona": "Foodie who cares most about the venue.",
+      "hidden_preferences": [
+        {
+          "id": "c2",
+          "user_id": "u2",
+          "type": "activity",
+          "operator": "eq",
+          "value": "fine_dining",
+          "strength": "soft",
+          "weight": 1.0,
+          "source_message_id": "m2",
+          "raw_text": "I vote for a fine-dining restaurant."
+        }
+      ]
+    }
+  ],
+  "scripted_messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 0,
+      "text": "My budget is 400 TL max.",
+      "timestamp": null
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 1,
+      "text": "I vote for a fine-dining restaurant.",
+      "timestamp": null
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 2,
+      "text": "Okay! Somewhere in Üsküdar would be ideal.",
+      "timestamp": null
+    }
+  ],
+  "gold_constraints": [
+    {
+      "id": "c1",
+      "user_id": "u1",
+      "type": "budget",
+      "operator": "lte",
+      "value": 400.0,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m1",
+      "raw_text": "My budget is 400 TL max."
+    },
+    {
+      "id": "c2",
+      "user_id": "u2",
+      "type": "activity",
+      "operator": "eq",
+      "value": "fine_dining",
+      "strength": "soft",
+      "weight": 1.0,
+      "source_message_id": "m2",
+      "raw_text": "I vote for a fine-dining restaurant."
+    },
+    {
+      "id": "c3",
+      "user_id": "u1",
+      "type": "location",
+      "operator": "eq",
+      "value": "Üsküdar",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m3",
+      "raw_text": "Okay! Somewhere in Üsküdar would be ideal."
+    }
+  ],
+  "gold_labels": [
+    {
+      "scenario_id": "sc-0193",
+      "message_ids": [
+        "m1",
+        "m2"
+      ],
+      "has_conflict": true,
+      "conflict_type": "indirect",
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0193",
+      "message_ids": [
+        "m1",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0193",
+      "message_ids": [
+        "m2",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    }
+  ],
+  "seed": 955437523
+}

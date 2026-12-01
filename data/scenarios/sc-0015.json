@@ -59,7 +59,7 @@
           "type": "activity",
           "operator": "eq",
           "value": "bowling",
-          "strength": "hard",
+          "strength": "soft",
           "weight": 1.0,
           "source_message_id": "m3",
           "raw_text": "Hey everyone. How about bowling?"
@@ -151,7 +151,7 @@
       "type": "activity",
       "operator": "eq",
       "value": "bowling",
-      "strength": "hard",
+      "strength": "soft",
       "weight": 1.0,
       "source_message_id": "m3",
       "raw_text": "Hey everyone. How about bowling?"

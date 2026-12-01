@@ -102,7 +102,7 @@
           "type": "activity",
           "operator": "eq",
           "value": "rooftop_bar",
-          "strength": "hard",
+          "strength": "soft",
           "weight": 1.0,
           "source_message_id": "m5",
           "raw_text": "How about a rooftop bar?"
@@ -219,7 +219,7 @@
       "type": "activity",
       "operator": "eq",
       "value": "rooftop_bar",
-      "strength": "hard",
+      "strength": "soft",
       "weight": 1.0,
       "source_message_id": "m5",
       "raw_text": "How about a rooftop bar?"

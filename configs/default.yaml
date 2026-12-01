@@ -2,10 +2,11 @@
 seed: 42
 
 llm:
-  provider: ollama              # ollama | openai
+  provider: ollama              # ollama | deepinfra | openai
   dev_model: llama3.1:8b
-  experiment_model: gpt-4o-mini
+  experiment_model: meta-llama/Llama-3.3-70B-Instruct-Turbo   # DeepInfra model adı
   ollama_base_url: http://localhost:11434/v1
+  deepinfra_base_url: https://api.deepinfra.com/v1/openai
   temperature: 0.0
   max_tokens: 1024
   timeout_s: 60

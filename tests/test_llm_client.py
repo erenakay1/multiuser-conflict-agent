@@ -16,7 +16,19 @@ def test_from_config_ollama_and_openai() -> None:
         LLMClient.from_config(cfg, experiment=True)
     cfg = AppConfig(llm=LLMSettings(provider="openai", openai_api_key="sk-x"))
     c = LLMClient.from_config(cfg, experiment=True)
-    assert c.model == "gpt-4o-mini" and c.base_url is None
+    assert c.model == "meta-llama/Llama-3.3-70B-Instruct-Turbo" and c.base_url is None
+
+
+def test_from_config_deepinfra() -> None:
+    cfg = AppConfig(llm=LLMSettings(provider="deepinfra"))
+    with pytest.raises(LLMError, match="DEEPINFRA_API_KEY"):
+        LLMClient.from_config(cfg, experiment=True)
+    cfg = AppConfig(llm=LLMSettings(provider="deepinfra", deepinfra_api_key="di-x"))
+    c = LLMClient.from_config(cfg, experiment=True)
+    assert c.provider == Provider.DEEPINFRA
+    assert c.base_url == "https://api.deepinfra.com/v1/openai" and c.api_key == "di-x"
+    assert c.model == "meta-llama/Llama-3.3-70B-Instruct-Turbo"
+    assert LLMClient.from_config(cfg).model == "llama3.1:8b"  # dev model değişmez
 
 
 def test_chat_tracks_usage() -> None:

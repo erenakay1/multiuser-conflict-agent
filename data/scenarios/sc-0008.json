@@ -17,7 +17,7 @@
           "type": "activity",
           "operator": "eq",
           "value": "fine_dining",
-          "strength": "hard",
+          "strength": "soft",
           "weight": 1.0,
           "source_message_id": "m5",
           "raw_text": "Hey everyone. How about a fine-dining restaurant?"
@@ -192,7 +192,7 @@
       "type": "activity",
       "operator": "eq",
       "value": "fine_dining",
-      "strength": "hard",
+      "strength": "soft",
       "weight": 1.0,
       "source_message_id": "m5",
       "raw_text": "Hey everyone. How about a fine-dining restaurant?"

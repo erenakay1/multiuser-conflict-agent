@@ -5,8 +5,9 @@ from pathlib import Path
 import pytest
 
 from mucon.env.event_planning import VenueDB, find_feasible_plan, generate_mock_venues
-from mucon.schemas import ConflictType, Scenario
+from mucon.schemas import ConflictType, Scenario, Strength
 from mucon.sim.scenario_generator import ScenarioGenerator
+from mucon.sim.templates import is_suggestion
 
 
 @pytest.fixture(scope="module")
@@ -71,3 +72,26 @@ def test_revision_same_user_old_first(scenarios: list[Scenario]) -> None:
 def test_save_load(tmp_path: Path, scenarios: list[Scenario]) -> None:
     ScenarioGenerator.save(scenarios[:3], tmp_path)
     assert ScenarioGenerator.load(tmp_path) == scenarios[:3]
+
+
+def test_suggestions_are_soft(scenarios: list[Scenario]) -> None:
+    soft = [c for sc in scenarios for c in sc.gold_constraints if c.strength == Strength.SOFT]
+    assert soft, "üreteç hiç öneri kalıbı seçmedi"
+    for sc in scenarios:
+        for c in sc.gold_constraints:
+            assert (c.strength == Strength.SOFT) == is_suggestion(c.raw_text or "")
+        hidden = {c.id: c.strength for p in sc.personas for c in p.hidden_preferences}
+        assert all(hidden[c.id] == c.strength for c in sc.gold_constraints if c.id in hidden)
+
+
+def test_is_suggestion() -> None:
+    assert is_suggestion("Quick note: How about karaoke?")
+    assert is_suggestion("I vote for bowling.")
+    assert not is_suggestion("I really want to go to bowling.")
+    assert not is_suggestion("Let's do it on Friday, Dec 4.")
+
+
+def test_start_offsets_ids(db: VenueDB) -> None:
+    extra = ScenarioGenerator(9, db=db).generate(3, start=51)
+    assert [sc.id for sc in extra] == ["sc-0051", "sc-0052", "sc-0053"]
+    assert all(lb.scenario_id == sc.id for sc in extra for lb in sc.gold_labels)

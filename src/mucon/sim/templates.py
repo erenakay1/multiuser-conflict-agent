@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 from datetime import date
 
-from mucon.schemas import Constraint, ConstraintType, ConstraintValue, Operator
+from mucon.schemas import Constraint, ConstraintType, ConstraintValue, Operator, Strength
 
 USER_NAMES: tuple[str, ...] = (
     "Ali", "Ayşe", "Deniz", "Elif", "Can", "Zeynep", "Mert", "Selin", "Emre", "Derya",
@@ -103,6 +103,9 @@ TEMPLATES: dict[tuple[ConstraintType, Operator], tuple[str, ...]] = {
     ),
 }
 
+# Öneri kalıpları yumuşak (soft) kısıttır: karar 0002 §2 (docs/decisions/).
+SUGGESTION_TEMPLATES: frozenset[str] = frozenset({"How about {v}?", "I vote for {v}."})
+
 
 def _fmt_date(iso: str) -> str:
     d = date.fromisoformat(iso)
@@ -125,13 +128,55 @@ def format_value(ctype: ConstraintType, value: ConstraintValue) -> str:
     return str(value)
 
 
-def render(constraint: Constraint, rng: random.Random, *, revision: bool = False) -> str:
-    """Bir kısıtı tek cümlelik kullanıcı mesajına çevirir."""
+def render_with_strength(
+    constraint: Constraint, rng: random.Random, *, revision: bool = False
+) -> tuple[str, Strength]:
+    """Bir kısıtı tek cümlelik mesaja çevirir; öneri kalıbı seçildiyse güç SOFT olur."""
     key = (constraint.type, constraint.operator)
     if key not in TEMPLATES:
         raise KeyError(f"Şablon yok: {key}")
-    text = rng.choice(TEMPLATES[key])
+    template = rng.choice(TEMPLATES[key])
     v = format_value(constraint.type, constraint.value)
-    text = text.replace("{V}", v[:1].upper() + v[1:]).replace("{v}", v)
+    text = template.replace("{V}", v[:1].upper() + v[1:]).replace("{v}", v)
     prefix = rng.choice(REVISION_PREFIXES) if revision else rng.choice(OPENERS)
-    return prefix + text
+    strength = Strength.SOFT if template in SUGGESTION_TEMPLATES else Strength.HARD
+    return prefix + text, strength
+
+
+def render(constraint: Constraint, rng: random.Random, *, revision: bool = False) -> str:
+    """Bir kısıtı tek cümlelik kullanıcı mesajına çevirir."""
+    return render_with_strength(constraint, rng, revision=revision)[0]
+
+
+def is_suggestion(text: str) -> bool:
+    """Mesaj bir öneri kalıbıyla mı üretilmiş? (v0 senaryolarını v1'e taşımak için)"""
+    body = text
+    for prefix in (*OPENERS, *REVISION_PREFIXES):
+        if prefix and body.startswith(prefix):
+            body = body[len(prefix) :]
+            break
+    return body.startswith("How about ") or body.startswith("I vote for ")
+
+
+OPERATOR_PHRASES: dict[Operator, str] = {
+    Op.EQ: "must be",
+    Op.NEQ: "must not be",
+    Op.LTE: "at most",
+    Op.GTE: "at least",
+    Op.IN: "one of",
+    Op.NOT_IN: "none of",
+}
+
+
+def describe(constraint: Constraint) -> str:
+    """Kısıtın kısa İngilizce tarifi (simüle kullanıcı istemleri için), ör. 'date must be ...'."""
+    c = constraint
+    if c.type == T.ACCESSIBILITY:
+        return "the venue must be wheelchair accessible"
+    if c.type == T.DIET and c.operator == Op.EQ:
+        return f"the menu must have {format_value(c.type, c.value)} options"
+    unit = " TL per person" if c.type == T.BUDGET else ""
+    if c.type == T.CAPACITY:
+        unit = " people"
+    label = {T.TIME: "start time", T.CAPACITY: "venue capacity"}.get(c.type, c.type.value)
+    return f"{label} {OPERATOR_PHRASES[c.operator]} {format_value(c.type, c.value)}{unit}"

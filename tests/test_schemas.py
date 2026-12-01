@@ -108,8 +108,9 @@ def test_session_conflict_action_result(scenario: Scenario) -> None:
 
 
 def test_validators() -> None:
-    with pytest.raises(ValidationError):  # çakışma en az iki kısıt içerir
+    with pytest.raises(ValidationError):  # çakışma en az iki kısıt ya da iki mesaj içerir
         Conflict(id="k", constraint_ids=["c1"], user_ids=["u1"], type="direct", detector="x")
+    Conflict(id="k", message_ids=["m1", "m2"], user_ids=["u1"], type="direct", detector="x")
     with pytest.raises(ValidationError):  # çakışma yoksa tür verilmez
         ConflictLabel(
             scenario_id="s",
