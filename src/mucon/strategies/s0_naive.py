@@ -4,13 +4,17 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from mucon.schemas import Action, Conflict, Session
+from mucon.schemas import Action, ActionType, Conflict, Session
 from mucon.strategies.base import CoordinationStrategy
 
 
 class NaiveStrategy(CoordinationStrategy):
+    """Çakışmalara bakmadan bütün kısıtlarla devam eder (planlayıcı hangisini sağlarsa)."""
+
     name: ClassVar[str] = "s0_naive"
 
     def resolve(self, session: Session, conflicts: list[Conflict]) -> Action:
-        # TODO(H4): S0 — tüm kısıtlarla PROCEED
-        raise NotImplementedError
+        return Action(
+            type=ActionType.PROCEED,
+            active_constraint_ids=[c.id for c in session.constraints],
+        )
