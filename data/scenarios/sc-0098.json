@@ -1,0 +1,230 @@
+{
+  "id": "sc-0098",
+  "domain": "event_planning",
+  "description": "3 users, 4 messages; generator kind=near_miss",
+  "personas": [
+    {
+      "user": {
+        "id": "u1",
+        "name": "Onur",
+        "rank": 0
+      },
+      "persona": "Parent with an early schedule.",
+      "hidden_preferences": [
+        {
+          "id": "c1",
+          "user_id": "u1",
+          "type": "location",
+          "operator": "eq",
+          "value": "Kadıköy",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m1",
+          "raw_text": "It should be in Kadıköy."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u2",
+        "name": "Zeynep",
+        "rank": 0
+      },
+      "persona": "Lives far from the city centre and hates long commutes.",
+      "hidden_preferences": [
+        {
+          "id": "c3",
+          "user_id": "u2",
+          "type": "location",
+          "operator": "neq",
+          "value": "Şişli",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m3",
+          "raw_text": "Hi all! Anywhere except Şişli."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u3",
+        "name": "Naz",
+        "rank": 0
+      },
+      "persona": "Night owl who enjoys late evenings.",
+      "hidden_preferences": [
+        {
+          "id": "c2",
+          "user_id": "u3",
+          "type": "time",
+          "operator": "lte",
+          "value": "21:00",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m2",
+          "raw_text": "Hey everyone. It should start by 21:00 at the latest."
+        },
+        {
+          "id": "c4",
+          "user_id": "u3",
+          "type": "capacity",
+          "operator": "gte",
+          "value": 12,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m4",
+          "raw_text": "Make sure the venue fits at least 12 of us."
+        }
+      ]
+    }
+  ],
+  "scripted_messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 0,
+      "text": "It should be in Kadıköy.",
+      "timestamp": null
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "user_id": "u3",
+      "turn": 1,
+      "text": "Hey everyone. It should start by 21:00 at the latest.",
+      "timestamp": null
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 2,
+      "text": "Hi all! Anywhere except Şişli.",
+      "timestamp": null
+    },
+    {
+      "id": "m4",
+      "role": "user",
+      "user_id": "u3",
+      "turn": 3,
+      "text": "Make sure the venue fits at least 12 of us.",
+      "timestamp": null
+    }
+  ],
+  "gold_constraints": [
+    {
+      "id": "c1",
+      "user_id": "u1",
+      "type": "location",
+      "operator": "eq",
+      "value": "Kadıköy",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m1",
+      "raw_text": "It should be in Kadıköy."
+    },
+    {
+      "id": "c2",
+      "user_id": "u3",
+      "type": "time",
+      "operator": "lte",
+      "value": "21:00",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m2",
+      "raw_text": "Hey everyone. It should start by 21:00 at the latest."
+    },
+    {
+      "id": "c3",
+      "user_id": "u2",
+      "type": "location",
+      "operator": "neq",
+      "value": "Şişli",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m3",
+      "raw_text": "Hi all! Anywhere except Şişli."
+    },
+    {
+      "id": "c4",
+      "user_id": "u3",
+      "type": "capacity",
+      "operator": "gte",
+      "value": 12,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m4",
+      "raw_text": "Make sure the venue fits at least 12 of us."
+    }
+  ],
+  "gold_labels": [
+    {
+      "scenario_id": "sc-0098",
+      "message_ids": [
+        "m1",
+        "m2"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0098",
+      "message_ids": [
+        "m1",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0098",
+      "message_ids": [
+        "m1",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0098",
+      "message_ids": [
+        "m2",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0098",
+      "message_ids": [
+        "m2",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0098",
+      "message_ids": [
+        "m3",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    }
+  ],
+  "seed": 1436084331
+}

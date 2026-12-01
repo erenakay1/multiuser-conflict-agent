@@ -1,0 +1,163 @@
+{
+  "id": "sc-0263",
+  "domain": "event_planning",
+  "description": "2 users, 3 messages; generator kind=near_miss",
+  "personas": [
+    {
+      "user": {
+        "id": "u1",
+        "name": "Zeynep",
+        "rank": 0
+      },
+      "persona": "Lives far from the city centre and hates long commutes.",
+      "hidden_preferences": [
+        {
+          "id": "c2",
+          "user_id": "u1",
+          "type": "date",
+          "operator": "eq",
+          "value": "2026-12-11",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m2",
+          "raw_text": "Can we plan it for Friday, Dec 11?"
+        },
+        {
+          "id": "c3",
+          "user_id": "u1",
+          "type": "location",
+          "operator": "eq",
+          "value": "Beyoğlu",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m3",
+          "raw_text": "Quick note: Somewhere in Beyoğlu would be ideal."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u2",
+        "name": "Ayşe",
+        "rank": 0
+      },
+      "persona": "Parent with an early schedule.",
+      "hidden_preferences": [
+        {
+          "id": "c1",
+          "user_id": "u2",
+          "type": "date",
+          "operator": "in",
+          "value": [
+            "2026-12-10",
+            "2026-12-11"
+          ],
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m1",
+          "raw_text": "Okay! Either Thursday, Dec 10 or Friday, Dec 11 works for me."
+        }
+      ]
+    }
+  ],
+  "scripted_messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 0,
+      "text": "Okay! Either Thursday, Dec 10 or Friday, Dec 11 works for me.",
+      "timestamp": null
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 1,
+      "text": "Can we plan it for Friday, Dec 11?",
+      "timestamp": null
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 2,
+      "text": "Quick note: Somewhere in Beyoğlu would be ideal.",
+      "timestamp": null
+    }
+  ],
+  "gold_constraints": [
+    {
+      "id": "c1",
+      "user_id": "u2",
+      "type": "date",
+      "operator": "in",
+      "value": [
+        "2026-12-10",
+        "2026-12-11"
+      ],
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m1",
+      "raw_text": "Okay! Either Thursday, Dec 10 or Friday, Dec 11 works for me."
+    },
+    {
+      "id": "c2",
+      "user_id": "u1",
+      "type": "date",
+      "operator": "eq",
+      "value": "2026-12-11",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m2",
+      "raw_text": "Can we plan it for Friday, Dec 11?"
+    },
+    {
+      "id": "c3",
+      "user_id": "u1",
+      "type": "location",
+      "operator": "eq",
+      "value": "Beyoğlu",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m3",
+      "raw_text": "Quick note: Somewhere in Beyoğlu would be ideal."
+    }
+  ],
+  "gold_labels": [
+    {
+      "scenario_id": "sc-0263",
+      "message_ids": [
+        "m1",
+        "m2"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0263",
+      "message_ids": [
+        "m1",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0263",
+      "message_ids": [
+        "m2",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    }
+  ],
+  "seed": 427830919
+}

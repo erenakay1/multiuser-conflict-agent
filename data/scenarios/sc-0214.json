@@ -1,0 +1,399 @@
+{
+  "id": "sc-0214",
+  "domain": "event_planning",
+  "description": "4 users, 6 messages; generator kind=indirect",
+  "personas": [
+    {
+      "user": {
+        "id": "u1",
+        "name": "Elif",
+        "rank": 0
+      },
+      "persona": "Student on a tight budget.",
+      "hidden_preferences": [
+        {
+          "id": "c3",
+          "user_id": "u1",
+          "type": "location",
+          "operator": "eq",
+          "value": "Sarıyer",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m3",
+          "raw_text": "Hi all! Somewhere in Sarıyer would be ideal."
+        },
+        {
+          "id": "c4",
+          "user_id": "u1",
+          "type": "budget",
+          "operator": "lte",
+          "value": 800.0,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m4",
+          "raw_text": "Hey everyone. I don't want to spend more than 800 TL per person."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u2",
+        "name": "İrem",
+        "rank": 0
+      },
+      "persona": "Foodie who cares most about the venue.",
+      "hidden_preferences": [
+        {
+          "id": "c5",
+          "user_id": "u2",
+          "type": "diet",
+          "operator": "eq",
+          "value": "vegan",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m5",
+          "raw_text": "I eat vegan, so the menu has to have vegan food."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u3",
+        "name": "Emre",
+        "rank": 0
+      },
+      "persona": "Lives far from the city centre and hates long commutes.",
+      "hidden_preferences": [
+        {
+          "id": "c1",
+          "user_id": "u3",
+          "type": "date",
+          "operator": "eq",
+          "value": "2026-12-10",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m1",
+          "raw_text": "Thursday, Dec 10 works best for me."
+        },
+        {
+          "id": "c6",
+          "user_id": "u3",
+          "type": "activity",
+          "operator": "eq",
+          "value": "steakhouse",
+          "strength": "soft",
+          "weight": 1.0,
+          "source_message_id": "m6",
+          "raw_text": "How about a steakhouse?"
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u4",
+        "name": "Ayşe",
+        "rank": 0
+      },
+      "persona": "Student on a tight budget.",
+      "hidden_preferences": [
+        {
+          "id": "c2",
+          "user_id": "u4",
+          "type": "capacity",
+          "operator": "gte",
+          "value": 7,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m2",
+          "raw_text": "Hey everyone. We'll be around 7 people, so the place needs room for 7."
+        }
+      ]
+    }
+  ],
+  "scripted_messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "user_id": "u3",
+      "turn": 0,
+      "text": "Thursday, Dec 10 works best for me.",
+      "timestamp": null
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "user_id": "u4",
+      "turn": 1,
+      "text": "Hey everyone. We'll be around 7 people, so the place needs room for 7.",
+      "timestamp": null
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 2,
+      "text": "Hi all! Somewhere in Sarıyer would be ideal.",
+      "timestamp": null
+    },
+    {
+      "id": "m4",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 3,
+      "text": "Hey everyone. I don't want to spend more than 800 TL per person.",
+      "timestamp": null
+    },
+    {
+      "id": "m5",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 4,
+      "text": "I eat vegan, so the menu has to have vegan food.",
+      "timestamp": null
+    },
+    {
+      "id": "m6",
+      "role": "user",
+      "user_id": "u3",
+      "turn": 5,
+      "text": "How about a steakhouse?",
+      "timestamp": null
+    }
+  ],
+  "gold_constraints": [
+    {
+      "id": "c1",
+      "user_id": "u3",
+      "type": "date",
+      "operator": "eq",
+      "value": "2026-12-10",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m1",
+      "raw_text": "Thursday, Dec 10 works best for me."
+    },
+    {
+      "id": "c2",
+      "user_id": "u4",
+      "type": "capacity",
+      "operator": "gte",
+      "value": 7,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m2",
+      "raw_text": "Hey everyone. We'll be around 7 people, so the place needs room for 7."
+    },
+    {
+      "id": "c3",
+      "user_id": "u1",
+      "type": "location",
+      "operator": "eq",
+      "value": "Sarıyer",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m3",
+      "raw_text": "Hi all! Somewhere in Sarıyer would be ideal."
+    },
+    {
+      "id": "c4",
+      "user_id": "u1",
+      "type": "budget",
+      "operator": "lte",
+      "value": 800.0,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m4",
+      "raw_text": "Hey everyone. I don't want to spend more than 800 TL per person."
+    },
+    {
+      "id": "c5",
+      "user_id": "u2",
+      "type": "diet",
+      "operator": "eq",
+      "value": "vegan",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m5",
+      "raw_text": "I eat vegan, so the menu has to have vegan food."
+    },
+    {
+      "id": "c6",
+      "user_id": "u3",
+      "type": "activity",
+      "operator": "eq",
+      "value": "steakhouse",
+      "strength": "soft",
+      "weight": 1.0,
+      "source_message_id": "m6",
+      "raw_text": "How about a steakhouse?"
+    }
+  ],
+  "gold_labels": [
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m1",
+        "m2"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m1",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m1",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m1",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m1",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m2",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m2",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m2",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m2",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m3",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m3",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m3",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m4",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m4",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0214",
+      "message_ids": [
+        "m5",
+        "m6"
+      ],
+      "has_conflict": true,
+      "conflict_type": "indirect",
+      "annotator": "generator",
+      "notes": ""
+    }
+  ],
+  "seed": 1505111963
+}

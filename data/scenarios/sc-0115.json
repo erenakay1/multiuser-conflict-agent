@@ -1,0 +1,167 @@
+{
+  "id": "sc-0115",
+  "domain": "event_planning",
+  "description": "3 users, 3 messages; generator kind=none",
+  "personas": [
+    {
+      "user": {
+        "id": "u1",
+        "name": "Onur",
+        "rank": 0
+      },
+      "persona": "Easy-going, but has a few firm requirements.",
+      "hidden_preferences": [
+        {
+          "id": "c3",
+          "user_id": "u1",
+          "type": "time",
+          "operator": "lte",
+          "value": "13:00",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m3",
+          "raw_text": "Hi all! I need to be home early, so no later than 13:00 please."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u2",
+        "name": "Deniz",
+        "rank": 0
+      },
+      "persona": "Foodie who cares most about the venue.",
+      "hidden_preferences": [
+        {
+          "id": "c2",
+          "user_id": "u2",
+          "type": "diet",
+          "operator": "eq",
+          "value": "halal",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m2",
+          "raw_text": "Okay! I eat halal, so the menu has to have halal food."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u3",
+        "name": "Elif",
+        "rank": 0
+      },
+      "persona": "Night owl who enjoys late evenings.",
+      "hidden_preferences": [
+        {
+          "id": "c1",
+          "user_id": "u3",
+          "type": "date",
+          "operator": "eq",
+          "value": "2026-12-08",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m1",
+          "raw_text": "Can we plan it for Tuesday, Dec 8?"
+        }
+      ]
+    }
+  ],
+  "scripted_messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "user_id": "u3",
+      "turn": 0,
+      "text": "Can we plan it for Tuesday, Dec 8?",
+      "timestamp": null
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 1,
+      "text": "Okay! I eat halal, so the menu has to have halal food.",
+      "timestamp": null
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 2,
+      "text": "Hi all! I need to be home early, so no later than 13:00 please.",
+      "timestamp": null
+    }
+  ],
+  "gold_constraints": [
+    {
+      "id": "c1",
+      "user_id": "u3",
+      "type": "date",
+      "operator": "eq",
+      "value": "2026-12-08",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m1",
+      "raw_text": "Can we plan it for Tuesday, Dec 8?"
+    },
+    {
+      "id": "c2",
+      "user_id": "u2",
+      "type": "diet",
+      "operator": "eq",
+      "value": "halal",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m2",
+      "raw_text": "Okay! I eat halal, so the menu has to have halal food."
+    },
+    {
+      "id": "c3",
+      "user_id": "u1",
+      "type": "time",
+      "operator": "lte",
+      "value": "13:00",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m3",
+      "raw_text": "Hi all! I need to be home early, so no later than 13:00 please."
+    }
+  ],
+  "gold_labels": [
+    {
+      "scenario_id": "sc-0115",
+      "message_ids": [
+        "m1",
+        "m2"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0115",
+      "message_ids": [
+        "m1",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0115",
+      "message_ids": [
+        "m2",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    }
+  ],
+  "seed": 1567470790
+}

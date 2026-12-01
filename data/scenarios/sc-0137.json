@@ -1,0 +1,399 @@
+{
+  "id": "sc-0137",
+  "domain": "event_planning",
+  "description": "4 users, 6 messages; generator kind=direct",
+  "personas": [
+    {
+      "user": {
+        "id": "u1",
+        "name": "Naz",
+        "rank": 0
+      },
+      "persona": "Easy-going, but has a few firm requirements.",
+      "hidden_preferences": [
+        {
+          "id": "c4",
+          "user_id": "u1",
+          "type": "budget",
+          "operator": "lte",
+          "value": 500.0,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m4",
+          "raw_text": "My budget is 500 TL max."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u2",
+        "name": "Ali",
+        "rank": 0
+      },
+      "persona": "Easy-going, but has a few firm requirements.",
+      "hidden_preferences": [
+        {
+          "id": "c5",
+          "user_id": "u2",
+          "type": "date",
+          "operator": "eq",
+          "value": "2026-12-05",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m5",
+          "raw_text": "Can we plan it for Saturday, Dec 5?"
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u3",
+        "name": "Zeynep",
+        "rank": 0
+      },
+      "persona": "Lives far from the city centre and hates long commutes.",
+      "hidden_preferences": [
+        {
+          "id": "c2",
+          "user_id": "u3",
+          "type": "capacity",
+          "operator": "gte",
+          "value": 7,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m2",
+          "raw_text": "Make sure the venue fits at least 7 of us."
+        },
+        {
+          "id": "c6",
+          "user_id": "u3",
+          "type": "diet",
+          "operator": "eq",
+          "value": "vegetarian",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m6",
+          "raw_text": "Hey everyone. I eat vegetarian, so the menu has to have vegetarian food."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u4",
+        "name": "Burak",
+        "rank": 0
+      },
+      "persona": "Organised planner who likes to decide early.",
+      "hidden_preferences": [
+        {
+          "id": "c1",
+          "user_id": "u4",
+          "type": "activity",
+          "operator": "eq",
+          "value": "cafe",
+          "strength": "soft",
+          "weight": 1.0,
+          "source_message_id": "m1",
+          "raw_text": "How about a cosy cafe?"
+        },
+        {
+          "id": "c3",
+          "user_id": "u4",
+          "type": "date",
+          "operator": "neq",
+          "value": "2026-12-05",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m3",
+          "raw_text": "Hey everyone. I can't make it on Saturday, Dec 5."
+        }
+      ]
+    }
+  ],
+  "scripted_messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "user_id": "u4",
+      "turn": 0,
+      "text": "How about a cosy cafe?",
+      "timestamp": null
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "user_id": "u3",
+      "turn": 1,
+      "text": "Make sure the venue fits at least 7 of us.",
+      "timestamp": null
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "user_id": "u4",
+      "turn": 2,
+      "text": "Hey everyone. I can't make it on Saturday, Dec 5.",
+      "timestamp": null
+    },
+    {
+      "id": "m4",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 3,
+      "text": "My budget is 500 TL max.",
+      "timestamp": null
+    },
+    {
+      "id": "m5",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 4,
+      "text": "Can we plan it for Saturday, Dec 5?",
+      "timestamp": null
+    },
+    {
+      "id": "m6",
+      "role": "user",
+      "user_id": "u3",
+      "turn": 5,
+      "text": "Hey everyone. I eat vegetarian, so the menu has to have vegetarian food.",
+      "timestamp": null
+    }
+  ],
+  "gold_constraints": [
+    {
+      "id": "c1",
+      "user_id": "u4",
+      "type": "activity",
+      "operator": "eq",
+      "value": "cafe",
+      "strength": "soft",
+      "weight": 1.0,
+      "source_message_id": "m1",
+      "raw_text": "How about a cosy cafe?"
+    },
+    {
+      "id": "c2",
+      "user_id": "u3",
+      "type": "capacity",
+      "operator": "gte",
+      "value": 7,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m2",
+      "raw_text": "Make sure the venue fits at least 7 of us."
+    },
+    {
+      "id": "c3",
+      "user_id": "u4",
+      "type": "date",
+      "operator": "neq",
+      "value": "2026-12-05",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m3",
+      "raw_text": "Hey everyone. I can't make it on Saturday, Dec 5."
+    },
+    {
+      "id": "c4",
+      "user_id": "u1",
+      "type": "budget",
+      "operator": "lte",
+      "value": 500.0,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m4",
+      "raw_text": "My budget is 500 TL max."
+    },
+    {
+      "id": "c5",
+      "user_id": "u2",
+      "type": "date",
+      "operator": "eq",
+      "value": "2026-12-05",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m5",
+      "raw_text": "Can we plan it for Saturday, Dec 5?"
+    },
+    {
+      "id": "c6",
+      "user_id": "u3",
+      "type": "diet",
+      "operator": "eq",
+      "value": "vegetarian",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m6",
+      "raw_text": "Hey everyone. I eat vegetarian, so the menu has to have vegetarian food."
+    }
+  ],
+  "gold_labels": [
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m1",
+        "m2"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m1",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m1",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m1",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m1",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m2",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m2",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m2",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m2",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m3",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m3",
+        "m5"
+      ],
+      "has_conflict": true,
+      "conflict_type": "direct",
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m3",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m4",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m4",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0137",
+      "message_ids": [
+        "m5",
+        "m6"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    }
+  ],
+  "seed": 1139064002
+}

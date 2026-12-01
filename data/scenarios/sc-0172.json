@@ -1,0 +1,105 @@
+{
+  "id": "sc-0172",
+  "domain": "event_planning",
+  "description": "2 users, 2 messages; generator kind=none",
+  "personas": [
+    {
+      "user": {
+        "id": "u1",
+        "name": "Derya",
+        "rank": 0
+      },
+      "persona": "Foodie who cares most about the venue.",
+      "hidden_preferences": [
+        {
+          "id": "c1",
+          "user_id": "u1",
+          "type": "diet",
+          "operator": "eq",
+          "value": "gluten_free",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m1",
+          "raw_text": "Hey everyone. I eat gluten-free, so the menu has to have gluten-free food."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u2",
+        "name": "Naz",
+        "rank": 0
+      },
+      "persona": "Lives far from the city centre and hates long commutes.",
+      "hidden_preferences": [
+        {
+          "id": "c2",
+          "user_id": "u2",
+          "type": "activity",
+          "operator": "eq",
+          "value": "steakhouse",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m2",
+          "raw_text": "Okay! I really want to go to a steakhouse."
+        }
+      ]
+    }
+  ],
+  "scripted_messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 0,
+      "text": "Hey everyone. I eat gluten-free, so the menu has to have gluten-free food.",
+      "timestamp": null
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 1,
+      "text": "Okay! I really want to go to a steakhouse.",
+      "timestamp": null
+    }
+  ],
+  "gold_constraints": [
+    {
+      "id": "c1",
+      "user_id": "u1",
+      "type": "diet",
+      "operator": "eq",
+      "value": "gluten_free",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m1",
+      "raw_text": "Hey everyone. I eat gluten-free, so the menu has to have gluten-free food."
+    },
+    {
+      "id": "c2",
+      "user_id": "u2",
+      "type": "activity",
+      "operator": "eq",
+      "value": "steakhouse",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m2",
+      "raw_text": "Okay! I really want to go to a steakhouse."
+    }
+  ],
+  "gold_labels": [
+    {
+      "scenario_id": "sc-0172",
+      "message_ids": [
+        "m1",
+        "m2"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    }
+  ],
+  "seed": 331790528
+}
