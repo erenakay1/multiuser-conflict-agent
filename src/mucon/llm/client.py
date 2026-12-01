@@ -1,6 +1,6 @@
-"""LLMClient — Ollama (geliştirme) ve OpenAI (deney) için ortak arayüz.
+"""LLMClient — Ollama (geliştirme), DeepInfra ve OpenAI (deney) için ortak arayüz.
 
-Her iki sağlayıcı da OpenAI uyumlu Chat Completions API'si sunduğundan tek bir
+Üç sağlayıcı da OpenAI uyumlu Chat Completions API'si sunduğundan tek bir
 `openai.OpenAI` istemcisi, sağlayıcıya göre farklı `base_url`/`api_key` ile kullanılır.
 """
 
@@ -11,7 +11,7 @@ import time
 from enum import StrEnum
 from typing import Any, Literal, TypeVar
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, SecretStr, ValidationError
 
 from mucon.config import AppConfig
 from mucon.schemas import TokenUsage
@@ -22,6 +22,7 @@ T = TypeVar("T", bound=BaseModel)
 class Provider(StrEnum):
     OLLAMA = "ollama"
     OPENAI = "openai"
+    DEEPINFRA = "deepinfra"
 
 
 class ChatMessage(BaseModel):
@@ -31,6 +32,12 @@ class ChatMessage(BaseModel):
 
 class LLMError(RuntimeError):
     """LLM çağrısı veya yapılandırılmış çıktı doğrulaması başarısız oldu."""
+
+
+def _require_key(key: SecretStr | None, provider: str, env_var: str) -> str:
+    if key is None or not key.get_secret_value():
+        raise LLMError(f"LLM_PROVIDER={provider} için {env_var} gerekli (.env)")
+    return key.get_secret_value()
 
 
 class LLMResponse(BaseModel):
@@ -84,11 +91,12 @@ class LLMClient:
         if provider == Provider.OLLAMA:
             base_url: str | None = llm.ollama_base_url
             api_key = "ollama"  # Ollama anahtar istemez ama openai istemcisi boş kabul etmez
+        elif provider == Provider.DEEPINFRA:
+            base_url = llm.deepinfra_base_url
+            api_key = _require_key(llm.deepinfra_api_key, "deepinfra", "DEEPINFRA_API_KEY")
         else:
             base_url = None
-            if llm.openai_api_key is None or not llm.openai_api_key.get_secret_value():
-                raise LLMError("LLM_PROVIDER=openai için OPENAI_API_KEY gerekli (.env)")
-            api_key = llm.openai_api_key.get_secret_value()
+            api_key = _require_key(llm.openai_api_key, "openai", "OPENAI_API_KEY")
         return cls(
             provider,
             llm.experiment_model if experiment else llm.dev_model,

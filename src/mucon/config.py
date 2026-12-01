@@ -18,11 +18,13 @@ DEFAULT_CONFIG_PATH = PROJECT_ROOT / "configs" / "default.yaml"
 
 
 class LLMSettings(BaseModel):
-    provider: Literal["ollama", "openai"] = "ollama"
+    provider: Literal["ollama", "openai", "deepinfra"] = "ollama"
     dev_model: str = "llama3.1:8b"
-    experiment_model: str = "gpt-4o-mini"
+    experiment_model: str = "meta-llama/Llama-3.3-70B-Instruct-Turbo"
     ollama_base_url: str = "http://localhost:11434/v1"
+    deepinfra_base_url: str = "https://api.deepinfra.com/v1/openai"
     openai_api_key: SecretStr | None = None
+    deepinfra_api_key: SecretStr | None = None
     temperature: float = 0.0
     max_tokens: int | None = 1024
     timeout_s: float = 60.0
@@ -79,6 +81,8 @@ ENV_OVERRIDES: dict[str, str] = {
     "EXPERIMENT_MODEL": "experiment_model",
     "OLLAMA_BASE_URL": "ollama_base_url",
     "OPENAI_API_KEY": "openai_api_key",
+    "DEEPINFRA_BASE_URL": "deepinfra_base_url",
+    "DEEPINFRA_API_KEY": "deepinfra_api_key",
 }
 
 
