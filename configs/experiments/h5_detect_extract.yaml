@@ -1,0 +1,15 @@
+# H5: dedektörler, çıkarılmış kısıtlar üzerinde (uçtan uca, RQ1). `--extract` ile koşulur. `mucon detect-eval -c <bu dosya>`
+name: h5_detect_extract
+seed: 42
+
+scenarios_dir: data/scenarios
+n_scenarios: 300
+
+# oracle = ortam veritabanıyla üst sınır; deberta H6'da eklenecek
+strategies: [s0_naive]   # detect-eval stratejileri kullanmaz (şema gereği zorunlu alan)
+detectors:
+  - oracle
+  - rule_based
+
+# false → DEV_MODEL (Ollama), true → EXPERIMENT_MODEL (DeepInfra). API koşusundan önce maliyet tahmini al!
+use_experiment_model: true
