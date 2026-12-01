@@ -188,8 +188,16 @@ def satisfies(plan: EventPlan, constraint: Constraint, db: VenueDB) -> bool:
     """Plan tek bir kısıtı sağlıyor mu?
 
     Gerekli bilgi planda yoksa (ör. mekan seçilmemiş) False döner. `OTHER` türü denetlenemez
-    ve her zaman True kabul edilir.
+    ve her zaman True kabul edilir. Değeri yorumlanamayan kısıt (ör. çıkarıcının sayı yerine
+    metin yazdığı kapasite) hiçbir planla sağlanmaz; hata fırlatılmaz.
     """
+    try:
+        return _satisfies(plan, constraint, db)
+    except (ValueError, TypeError):
+        return False
+
+
+def _satisfies(plan: EventPlan, constraint: Constraint, db: VenueDB) -> bool:
     c, op = constraint, constraint.operator
     venue = db.get(plan.venue_id) if plan.venue_id else None
     match c.type:
