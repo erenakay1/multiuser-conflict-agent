@@ -61,3 +61,51 @@ def test_task_success_on_generated_scenarios(db: VenueDB, scenarios: list[Scenar
         assert plan is not None, sc.id
         assert task_success(plan, sc, db), sc.id
         assert not task_success(EventPlan(), sc, db)
+
+
+def test_prf1_and_report() -> None:
+    from mucon.eval.metrics import detection_report, gold_pairs, predicted_pairs, prf1
+    from mucon.schemas import Conflict, ConflictLabel, ConflictType
+
+    D, R = ConflictType.DIRECT, ConflictType.RANGE
+    gold = gold_pairs(
+        [
+            ConflictLabel(
+                scenario_id="s1",
+                message_ids=["m1", "m2"],
+                has_conflict=True,
+                conflict_type=D,
+                annotator="g",
+            ),
+            ConflictLabel(
+                scenario_id="s1", message_ids=["m1", "m3"], has_conflict=False, annotator="g"
+            ),
+            ConflictLabel(
+                scenario_id="s2",
+                message_ids=["m2", "m4"],
+                has_conflict=True,
+                conflict_type=R,
+                annotator="g",
+            ),
+        ]
+    )
+    pred = predicted_pairs(
+        "s1",
+        [
+            Conflict(id="1", message_ids=["m2", "m1"], user_ids=["u"], type=R, detector="x"),
+            Conflict(id="2", message_ids=["m1", "m3"], user_ids=["u"], type=D, detector="x"),
+            Conflict(
+                id="3",
+                message_ids=["m1", "m1"],
+                user_ids=["u"],
+                type=D,
+                detector="x",
+                constraint_ids=["a", "b"],
+            ),
+        ],
+    )
+    score = prf1(pred, gold)
+    assert (score.precision, score.recall, score.support) == (0.5, 0.5, 2)
+    rep = detection_report(pred, gold, 2)
+    assert rep.recall_by_type == {"direct": 1.0, "range": 0.0}
+    assert rep.type_accuracy == 0.0 and rep.typed.precision == 0.0
