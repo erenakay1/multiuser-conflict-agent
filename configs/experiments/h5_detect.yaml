@@ -1,0 +1,16 @@
+# H5: çakışma dedektörlerinin değerlendirilmesi (RQ1). `mucon detect-eval -c <bu dosya>`
+name: h5_detect
+seed: 42
+
+scenarios_dir: data/scenarios
+n_scenarios: 300
+
+# oracle = ortam veritabanıyla üst sınır; deberta H6'da eklenecek
+strategies: [s0_naive]   # detect-eval stratejileri kullanmaz (şema gereği zorunlu alan)
+detectors:
+  - oracle
+  - rule_based
+  - llm_zero_shot
+
+# false → DEV_MODEL (Ollama), true → EXPERIMENT_MODEL (DeepInfra). API koşusundan önce maliyet tahmini al!
+use_experiment_model: true

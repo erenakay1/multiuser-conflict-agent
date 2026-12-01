@@ -446,11 +446,169 @@ def summarize_runs(runs: list) -> dict[str, dict[str, float]]:  # type: ignore[t
     return out
 
 
+def _gold_labels(cfg: AppConfig, scenarios: list) -> list[ConflictLabel]:  # type: ignore[type-arg]
+    """Altın etiketler: uzlaştırılmış insan etiketi olan senaryolarda onlar, diğerlerinde
+    üretecin ortamla doğrulanmış etiketleri."""
+    from mucon.eval.agreement import load_labels
+
+    adj_path = _abs(cfg.paths.labels_dir) / "adjudicated.jsonl"
+    adjudicated = load_labels(adj_path) if adj_path.exists() else []
+    human = {lb.scenario_id for lb in adjudicated}
+    ids = {sc.id for sc in scenarios}
+    return [lb for lb in adjudicated if lb.scenario_id in ids] + [
+        lb for sc in scenarios if sc.id not in human for lb in sc.gold_labels
+    ]
+
+
 @app.command("detect-eval")
-def detect_eval(config: ConfigOpt = Path("configs/experiments/example.yaml")) -> None:
-    """Çakışma dedektörlerini etiketli veride değerlendir (P/R/F1)."""
-    # TODO(H5): dedektör değerlendirmesi
-    raise NotImplementedError
+def detect_eval(
+    config: ConfigOpt = Path("configs/experiments/h5_detect.yaml"),
+    extract: Annotated[
+        bool,
+        typer.Option(
+            "--extract/--gold", help="Kısıtları çıkarıcıyla üret / senaryonun altın kısıtları"
+        ),
+    ] = False,
+    constraints_file: Annotated[
+        Path | None,
+        typer.Option(
+            "--constraints", help="Önceki koşunun extracted.jsonl dosyası (yeniden kullan)"
+        ),
+    ] = None,
+    n: Annotated[int | None, typer.Option("--n", help="Senaryo sayısı (config'i ezer)")] = None,
+    yes: Annotated[bool, typer.Option("--yes", help="API maliyet onayını atla")] = False,
+    app_config: AppConfigOpt = DEFAULT_CONFIG_PATH,
+) -> None:
+    """Çakışma dedektörlerini etiketli veride değerlendir (mesaj çifti P/R/F1)."""
+    from mucon.config import load_experiment_config
+    from mucon.eval.metrics import detection_report, gold_pairs, predicted_pairs
+    from mucon.extract.constraint_extractor import ConstraintExtractor
+    from mucon.llm.client import LLMClient
+    from mucon.schemas import Constraint, Session
+    from mucon.sim.scenario_generator import ScenarioGenerator
+
+    exp = load_experiment_config(_abs(config))
+    cfg = load_config(app_config)
+    db = _venue_db(cfg, create=False)
+    scenarios = ScenarioGenerator.load(_abs(exp.scenarios_dir))[: n or exp.n_scenarios]
+    gold = gold_pairs(_gold_labels(cfg, scenarios))
+    llm = LLMClient.from_config(cfg, experiment=exp.use_experiment_model)
+    g = cfg.generation
+    dates = planning_window(g.window_start, g.window_days)
+
+    cached: dict[str, list[Constraint]] = {}
+    if constraints_file is not None:
+        for line in _abs(constraints_file).read_text(encoding="utf-8").splitlines():
+            row = json.loads(line)
+            cached[row["scenario_id"]] = [Constraint.model_validate(c) for c in row["constraints"]]
+        extract = True
+    n_msgs = sum(len(sc.user_messages()) for sc in scenarios)
+    need_extract = extract and not cached
+    calls = (n_msgs if need_extract else 0) + (
+        len(scenarios) if "llm_zero_shot" in exp.detectors else 0
+    )
+    if llm.provider != "ollama" and calls and not yes:
+        typer.confirm(
+            f"{llm.provider}/{llm.model} ile ~{calls} çağrı (~{calls * 1000} token) yapılacak. "
+            "Devam?",
+            abort=True,
+        )
+
+    mode = "extract" if extract else "gold"
+    run_dir = _abs(cfg.paths.results_dir) / f"{date.today().isoformat()}_{exp.name}-{mode}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(_abs(config), run_dir / "experiment.yaml")
+    shutil.copy(app_config, run_dir / "config.yaml")
+
+    sessions: dict[str, Session] = {}
+    extractor = ConstraintExtractor(llm, dates=dates, seed=exp.seed) if need_extract else None
+    n_extract_err = 0
+    for k, sc in enumerate(scenarios, start=1):
+        session = Session(
+            id=f"det-{sc.id}",
+            scenario_id=sc.id,
+            users=[p.user for p in sc.personas],
+            messages=sc.user_messages(),
+        )
+        if not extract:
+            session.constraints = list(sc.gold_constraints)
+        elif cached:
+            session.constraints = cached.get(sc.id, [])
+        else:
+            assert extractor is not None
+            for m in session.messages:
+                got = extractor.extract_safe(m, session)
+                n_extract_err += got is None
+                session.constraints.extend(got or [])
+            if k % 25 == 0:
+                typer.echo(f"  çıkarım {k}/{len(scenarios)}")
+        sessions[sc.id] = session
+    if extract:
+        (run_dir / "extracted.jsonl").write_text(
+            "".join(
+                json.dumps(
+                    {
+                        "scenario_id": sid,
+                        "constraints": [c.model_dump(mode="json") for c in s.constraints],
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+                for sid, s in sessions.items()
+            ),
+            encoding="utf-8",
+        )
+
+    reports, rows = {}, []
+    for det_name in exp.detectors:
+        det = _make_detector(det_name, db, llm)
+        if det_name == "llm_zero_shot":
+            det.seed = exp.seed  # type: ignore[attr-defined]
+        pred: dict = {}  # type: ignore[type-arg]
+        for k, sc in enumerate(scenarios, start=1):
+            found = det.detect(sessions[sc.id])  # type: ignore[attr-defined]
+            pairs = predicted_pairs(sc.id, found)
+            pred.update(pairs)
+            rows.append(
+                {
+                    "detector": det_name,
+                    "scenario_id": sc.id,
+                    "pairs": [
+                        {"message_ids": sorted(key[1]), "type": t.value} for key, t in pairs.items()
+                    ],
+                }
+            )
+            if det_name == "llm_zero_shot" and k % 25 == 0:
+                typer.echo(f"  {det_name} {k}/{len(scenarios)}")
+        rep = detection_report(pred, gold, len(scenarios))
+        reports[det_name] = rep.model_dump()
+        if det_name == "llm_zero_shot":
+            reports[det_name]["n_errors"] = det.n_errors  # type: ignore[attr-defined]
+        o = rep.overall
+        typer.echo(
+            f"{det_name:<14} P={o.precision:.3f} R={o.recall:.3f} F1={o.f1:.3f} "
+            f"tür-doğruluk={rep.type_accuracy:.3f}  {rep.recall_by_type}"
+        )
+
+    (run_dir / "predictions.jsonl").write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8"
+    )
+    summary = {
+        "experiment": exp.name,
+        "constraints": mode,
+        "model": llm.model,
+        "provider": str(llm.provider),
+        "n_scenarios": len(scenarios),
+        "n_gold_conflicts": len(gold),
+        "n_calls": llm.n_calls,
+        "usage": llm.total_usage.model_dump(),
+        "n_extraction_errors": n_extract_err,
+        "detectors": reports,
+    }
+    (run_dir / "summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    typer.echo(f"→ {run_dir}")
 
 
 @app.command()
