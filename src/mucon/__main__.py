@@ -697,6 +697,70 @@ def deberta_train(
     typer.echo(f"→ {run_dir}")
 
 
+@app.command("detect-compare")
+def detect_compare(
+    run_dirs: Annotated[list[Path], typer.Argument(help="detect-eval sonuç klasörleri")],
+    split: Annotated[
+        str | None, typer.Option(help="train | validation | test (DeBERTa bölmesi)")
+    ] = "test",
+    split_config: Annotated[Path, typer.Option(help="Bölme seed/oranları")] = Path(
+        "configs/experiments/h6_deberta.yaml"
+    ),
+    exclude: Annotated[
+        list[str] | None, typer.Option(help="Atlanacak 'koşu:dedektör' (tekrarlanabilir)")
+    ] = None,
+    name: Annotated[str, typer.Option(help="Sonuç klasörü eki")] = "detect-compare",
+    app_config: AppConfigOpt = DEFAULT_CONFIG_PATH,
+) -> None:
+    """Koşuların dedektörlerini aynı senaryo kümesinde karşılaştırır (API çağrısı yok).
+
+    → results/<tarih>_<ad>/{compare.json, compare.md, split_config.yaml}
+    """
+    from mucon.config import load_deberta_config
+    from mucon.detect.deberta import split_scenarios
+    from mucon.eval.compare import compare_markdown, compare_runs
+    from mucon.eval.metrics import gold_pairs
+    from mucon.sim.scenario_generator import ScenarioGenerator
+
+    cfg = load_config(app_config)
+    dc = load_deberta_config(_abs(split_config))
+    scenarios = ScenarioGenerator.load(_abs(dc.scenarios_dir))
+    if split is not None:
+        keep = set(
+            split_scenarios(scenarios, seed=dc.seed, val_frac=dc.val_frac, test_frac=dc.test_frac)[
+                split
+            ]
+        )
+        scenarios = [sc for sc in scenarios if sc.id in keep]
+    gold = gold_pairs(_gold_labels(cfg, scenarios))
+    skip = set(exclude or [])
+    runs: dict[str, list[dict]] = {}  # type: ignore[type-arg]
+    for d in run_dirs:
+        path = _abs(d)
+        rows = [
+            json.loads(line)
+            for line in (path / "predictions.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
+        runs[path.name] = [r for r in rows if f"{path.name}:{r['detector']}" not in skip]
+    rows = compare_runs(runs, gold, scenarios)
+    run_dir = _abs(cfg.paths.results_dir) / f"{date.today().isoformat()}_{name}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(_abs(split_config), run_dir / "split_config.yaml")
+    (run_dir / "compare.json").write_text(
+        json.dumps(
+            {"split": split, "n_scenarios": len(scenarios), "n_gold": len(gold), "rows": rows},
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    md = compare_markdown(rows, len(gold))
+    (run_dir / "compare.md").write_text(md, encoding="utf-8")
+    typer.echo(md)
+    typer.echo(f"→ {run_dir}")
+
+
 @app.command("dataset-stats")
 def dataset_stats_cmd(
     name: Annotated[str, typer.Option(help="Sonuç klasörü eki")] = "dataset-stats",
