@@ -1,0 +1,19 @@
+# H6: fine-tune'suz NLI baseline (MNLI DeBERTa) — DeBERTa test kümesinde, diğer dedektörlerle.
+# `mucon detect-eval -c configs/experiments/h6_detect_nli.yaml` (API çağrısı yok)
+name: h6_detect_nli
+seed: 42
+
+scenarios_dir: data/scenarios
+n_scenarios: 300            # split filtresinden sonra üst sınır
+split: test
+split_config: configs/experiments/h6_deberta.yaml
+
+strategies: [s0_naive]      # şema gereği zorunlu alan
+detectors:
+  - oracle
+  - rule_based
+  - deberta
+
+deberta_model: MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli
+deberta_threshold: 0.5
+use_experiment_model: false

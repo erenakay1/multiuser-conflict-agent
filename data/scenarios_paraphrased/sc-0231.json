@@ -1,0 +1,157 @@
+{
+  "id": "sc-0231",
+  "domain": "event_planning",
+  "description": "2 users, 3 messages; generator kind=near_miss",
+  "personas": [
+    {
+      "user": {
+        "id": "u1",
+        "name": "Ayşe",
+        "rank": 0
+      },
+      "persona": "Parent with an early schedule.",
+      "hidden_preferences": [
+        {
+          "id": "c1",
+          "user_id": "u1",
+          "type": "time",
+          "operator": "gte",
+          "value": "16:00",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m1",
+          "raw_text": "Let's not start earlier than 16:00, I work until then."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u2",
+        "name": "Ece",
+        "rank": 0
+      },
+      "persona": "Parent with an early schedule.",
+      "hidden_preferences": [
+        {
+          "id": "c2",
+          "user_id": "u2",
+          "type": "date",
+          "operator": "eq",
+          "value": "2026-12-05",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m2",
+          "raw_text": "Quick note: Can we plan it for Saturday, Dec 5?"
+        },
+        {
+          "id": "c3",
+          "user_id": "u2",
+          "type": "time",
+          "operator": "lte",
+          "value": "18:00",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m3",
+          "raw_text": "It should start by 18:00 at the latest."
+        }
+      ]
+    }
+  ],
+  "scripted_messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 0,
+      "text": "I'm tied up till 16:00, so how about we don't kick off before then?",
+      "timestamp": null
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 1,
+      "text": "Dec 5, a Saturday, would be a great day for this - what do you guys think?",
+      "timestamp": null
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 2,
+      "text": "Let's aim to get started by 18:00 latest, sound good?",
+      "timestamp": null
+    }
+  ],
+  "gold_constraints": [
+    {
+      "id": "c1",
+      "user_id": "u1",
+      "type": "time",
+      "operator": "gte",
+      "value": "16:00",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m1",
+      "raw_text": "I'm tied up till 16:00, so how about we don't kick off before then?"
+    },
+    {
+      "id": "c2",
+      "user_id": "u2",
+      "type": "date",
+      "operator": "eq",
+      "value": "2026-12-05",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m2",
+      "raw_text": "Dec 5, a Saturday, would be a great day for this - what do you guys think?"
+    },
+    {
+      "id": "c3",
+      "user_id": "u2",
+      "type": "time",
+      "operator": "lte",
+      "value": "18:00",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m3",
+      "raw_text": "Let's aim to get started by 18:00 latest, sound good?"
+    }
+  ],
+  "gold_labels": [
+    {
+      "scenario_id": "sc-0231",
+      "message_ids": [
+        "m1",
+        "m2"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0231",
+      "message_ids": [
+        "m1",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0231",
+      "message_ids": [
+        "m2",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    }
+  ],
+  "seed": 1392529353
+}

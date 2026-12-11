@@ -1,0 +1,18 @@
+# H6: DeBERTa/NLI çakışma dedektörü (RQ1). Yerel eğitim (Apple MPS), API maliyeti yok.
+name: h6_deberta
+seed: 42
+
+scenarios_dir: data/scenarios
+# MNLI ile ön-eğitilmiş başlangıç: NLI bilgisi var, sınıflandırıcı katmanı 2 sınıfla yeniden kurulur
+model_name: MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli
+
+# Bölme senaryo bazında ve senaryo türüne göre tabakalı (aynı senaryonun çiftleri tek kümede)
+val_frac: 0.15
+test_frac: 0.15
+symmetric_train: true   # train çiftleri (A,B) ve (B,A) olarak iki kez
+
+max_length: 128
+epochs: 3
+batch_size: 16
+learning_rate: 2.0e-5
+threshold: 0.5

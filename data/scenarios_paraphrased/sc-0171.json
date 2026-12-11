@@ -1,0 +1,314 @@
+{
+  "id": "sc-0171",
+  "domain": "event_planning",
+  "description": "4 users, 5 messages; generator kind=none",
+  "personas": [
+    {
+      "user": {
+        "id": "u1",
+        "name": "Onur",
+        "rank": 0
+      },
+      "persona": "Easy-going, but has a few firm requirements.",
+      "hidden_preferences": [
+        {
+          "id": "c1",
+          "user_id": "u1",
+          "type": "diet",
+          "operator": "eq",
+          "value": "gluten_free",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m1",
+          "raw_text": "Okay! I eat gluten-free, so the menu has to have gluten-free food."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u2",
+        "name": "Elif",
+        "rank": 0
+      },
+      "persona": "Foodie who cares most about the venue.",
+      "hidden_preferences": [
+        {
+          "id": "c3",
+          "user_id": "u2",
+          "type": "date",
+          "operator": "eq",
+          "value": "2026-12-04",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m3",
+          "raw_text": "Quick note: Can we plan it for Friday, Dec 4?"
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u3",
+        "name": "Emre",
+        "rank": 0
+      },
+      "persona": "Easy-going, but has a few firm requirements.",
+      "hidden_preferences": [
+        {
+          "id": "c5",
+          "user_id": "u3",
+          "type": "budget",
+          "operator": "lte",
+          "value": 2200.0,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m5",
+          "raw_text": "My budget is 2200 TL max."
+        }
+      ]
+    },
+    {
+      "user": {
+        "id": "u4",
+        "name": "Naz",
+        "rank": 0
+      },
+      "persona": "Night owl who enjoys late evenings.",
+      "hidden_preferences": [
+        {
+          "id": "c2",
+          "user_id": "u4",
+          "type": "time",
+          "operator": "gte",
+          "value": "12:00",
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m2",
+          "raw_text": "Hi all! Let's not start earlier than 12:00, I work until then."
+        },
+        {
+          "id": "c4",
+          "user_id": "u4",
+          "type": "capacity",
+          "operator": "gte",
+          "value": 12,
+          "strength": "hard",
+          "weight": 1.0,
+          "source_message_id": "m4",
+          "raw_text": "We'll be around 12 people, so the place needs room for 12."
+        }
+      ]
+    }
+  ],
+  "scripted_messages": [
+    {
+      "id": "m1",
+      "role": "user",
+      "user_id": "u1",
+      "turn": 0,
+      "text": "Got a dietary restriction - gotta make sure there's gluten-free options on the menu",
+      "timestamp": null
+    },
+    {
+      "id": "m2",
+      "role": "user",
+      "user_id": "u4",
+      "turn": 1,
+      "text": "Hey guys, how about we start at 12:00 or later? I've got work till then",
+      "timestamp": null
+    },
+    {
+      "id": "m3",
+      "role": "user",
+      "user_id": "u2",
+      "turn": 2,
+      "text": "Dec 4, Friday works for me, can we lock that in?",
+      "timestamp": null
+    },
+    {
+      "id": "m4",
+      "role": "user",
+      "user_id": "u4",
+      "turn": 3,
+      "text": "We're expecting a group of 12, so wherever we go needs to be able to fit all of us",
+      "timestamp": null
+    },
+    {
+      "id": "m5",
+      "role": "user",
+      "user_id": "u3",
+      "turn": 4,
+      "text": "I'm good to spend up to 2200 TL, that's my limit",
+      "timestamp": null
+    }
+  ],
+  "gold_constraints": [
+    {
+      "id": "c1",
+      "user_id": "u1",
+      "type": "diet",
+      "operator": "eq",
+      "value": "gluten_free",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m1",
+      "raw_text": "Got a dietary restriction - gotta make sure there's gluten-free options on the menu"
+    },
+    {
+      "id": "c2",
+      "user_id": "u4",
+      "type": "time",
+      "operator": "gte",
+      "value": "12:00",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m2",
+      "raw_text": "Hey guys, how about we start at 12:00 or later? I've got work till then"
+    },
+    {
+      "id": "c3",
+      "user_id": "u2",
+      "type": "date",
+      "operator": "eq",
+      "value": "2026-12-04",
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m3",
+      "raw_text": "Dec 4, Friday works for me, can we lock that in?"
+    },
+    {
+      "id": "c4",
+      "user_id": "u4",
+      "type": "capacity",
+      "operator": "gte",
+      "value": 12,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m4",
+      "raw_text": "We're expecting a group of 12, so wherever we go needs to be able to fit all of us"
+    },
+    {
+      "id": "c5",
+      "user_id": "u3",
+      "type": "budget",
+      "operator": "lte",
+      "value": 2200.0,
+      "strength": "hard",
+      "weight": 1.0,
+      "source_message_id": "m5",
+      "raw_text": "I'm good to spend up to 2200 TL, that's my limit"
+    }
+  ],
+  "gold_labels": [
+    {
+      "scenario_id": "sc-0171",
+      "message_ids": [
+        "m1",
+        "m2"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0171",
+      "message_ids": [
+        "m1",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0171",
+      "message_ids": [
+        "m1",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0171",
+      "message_ids": [
+        "m1",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0171",
+      "message_ids": [
+        "m2",
+        "m3"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0171",
+      "message_ids": [
+        "m2",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0171",
+      "message_ids": [
+        "m2",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0171",
+      "message_ids": [
+        "m3",
+        "m4"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0171",
+      "message_ids": [
+        "m3",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    },
+    {
+      "scenario_id": "sc-0171",
+      "message_ids": [
+        "m4",
+        "m5"
+      ],
+      "has_conflict": false,
+      "conflict_type": null,
+      "annotator": "generator",
+      "notes": ""
+    }
+  ],
+  "seed": 1463042548
+}
