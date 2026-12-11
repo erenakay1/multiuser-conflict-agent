@@ -1,0 +1,78 @@
+"""H6 DeBERTa veri hazırlığı: senaryo bazlı bölme ve mesaj çifti satırları (model indirmez)."""
+
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+from mucon.config import load_deberta_config
+from mucon.detect.deberta import build_pair_dataset, pair_rows, split_scenarios
+from mucon.eval.dataset_stats import scenario_kind
+from mucon.sim.scenario_generator import ScenarioGenerator
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / "configs/experiments/h6_deberta.yaml"
+
+
+@pytest.fixture(scope="module")
+def scenarios():  # type: ignore[no-untyped-def]
+    return ScenarioGenerator.load(ROOT / "data/scenarios")
+
+
+def test_config_loads() -> None:
+    cfg = load_deberta_config(CONFIG)
+    assert cfg.name == "h6_deberta" and cfg.val_frac + cfg.test_frac < 1
+
+
+def test_split_disjoint_complete_and_stratified(scenarios) -> None:  # type: ignore[no-untyped-def]
+    split = split_scenarios(scenarios, seed=42, val_frac=0.15, test_frac=0.15)
+    sets = {k: set(v) for k, v in split.items()}
+    assert not (sets["train"] & sets["validation"])
+    assert not (sets["train"] & sets["test"])
+    assert not (sets["validation"] & sets["test"])
+    assert set().union(*sets.values()) == {sc.id for sc in scenarios}
+
+    kind = {sc.id: scenario_kind(sc) for sc in scenarios}
+    test_kinds = Counter(kind[i] for i in split["test"])
+    all_kinds = Counter(kind.values())
+    for k, n in all_kinds.items():  # her tür test'te ~%15 temsil edilir
+        assert abs(test_kinds[k] - n * 0.15) <= 1
+
+
+def test_split_deterministic_per_seed(scenarios) -> None:  # type: ignore[no-untyped-def]
+    a = split_scenarios(scenarios, seed=42, val_frac=0.15, test_frac=0.15)
+    b = split_scenarios(scenarios, seed=42, val_frac=0.15, test_frac=0.15)
+    c = split_scenarios(scenarios, seed=7, val_frac=0.15, test_frac=0.15)
+    assert a == b and a["test"] != c["test"]
+
+
+def test_pair_rows_match_labels(scenarios) -> None:  # type: ignore[no-untyped-def]
+    scs = scenarios[:20]
+    labels = [lb for sc in scs for lb in sc.gold_labels]
+    rows = pair_rows(scs, labels)
+    assert len(rows) == len(labels)
+    assert sum(r["label"] for r in rows) == sum(lb.has_conflict for lb in labels)
+
+    msgs = {(sc.id, m.id): m for sc in scs for m in sc.user_messages()}
+    for r in rows:
+        a, b = (msgs[(r["scenario_id"], mid)] for mid in r["message_ids"])  # type: ignore[union-attr]
+        assert a.turn < b.turn  # premise önce gelen mesaj
+        assert r["premise"] == f"{a.user_id}: {a.text}"
+        assert (r["label"] == 1) == (r["conflict_type"] != "none")
+
+    sym = pair_rows(scs, labels, symmetric=True)
+    assert len(sym) == 2 * len(rows)
+    assert sym[1]["premise"] == sym[0]["hypothesis"]
+
+
+def test_build_pair_dataset(scenarios) -> None:  # type: ignore[no-untyped-def]
+    pytest.importorskip("datasets")
+    scs = scenarios[:60]
+    labels = [lb for sc in scs for lb in sc.gold_labels]
+    ds = build_pair_dataset(scs, labels, seed=42)
+    n = {k: len(v) for k, v in ds.items()}
+    assert set(n) == {"train", "validation", "test"}
+    # train iki yönlü, diğerleri tek yönlü → toplam = len(labels) + |train etiketleri|
+    assert n["validation"] + n["test"] + n["train"] // 2 == len(labels)
+    test_ids = set(ds["test"]["scenario_id"])
+    assert not test_ids & set(ds["train"]["scenario_id"])

@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 import yaml
 from dotenv import dotenv_values
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, model_validator
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "configs" / "default.yaml"
@@ -72,6 +72,29 @@ class ExperimentConfig(BaseModel):
     use_experiment_model: bool = False
 
 
+class DebertaConfig(BaseModel):
+    """H6 DeBERTa/NLI dedektörü: veri bölme ve eğitim ayarları (configs/experiments/h6_*.yaml)."""
+
+    name: str
+    seed: int = 42
+    scenarios_dir: Path = Path("data/scenarios")
+    model_name: str = "microsoft/deberta-v3-base"
+    val_frac: float = Field(0.15, ge=0.0, lt=1.0)
+    test_frac: float = Field(0.15, gt=0.0, lt=1.0)
+    symmetric_train: bool = True
+    max_length: int = Field(128, gt=0)
+    epochs: int = Field(3, gt=0)
+    batch_size: int = Field(16, gt=0)
+    learning_rate: float = Field(2e-5, gt=0.0)
+    threshold: float = Field(0.5, ge=0.0, le=1.0)
+
+    @model_validator(mode="after")
+    def _fractions(self) -> DebertaConfig:
+        if self.val_frac + self.test_frac >= 1.0:
+            raise ValueError("val_frac + test_frac < 1 olmalı")
+        return self
+
+
 DEFAULT_ENV_PATH = PROJECT_ROOT / ".env"
 
 # Ortam değişkeni → LLMSettings alanı
@@ -121,3 +144,8 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH, env_file: Path | None = None) 
 def load_experiment_config(path: Path) -> ExperimentConfig:
     """configs/experiments/*.yaml dosyasını ExperimentConfig olarak yükler."""
     return ExperimentConfig.model_validate(_read_yaml(path))
+
+
+def load_deberta_config(path: Path) -> DebertaConfig:
+    """configs/experiments/h6_*.yaml dosyasını DebertaConfig olarak yükler."""
+    return DebertaConfig.model_validate(_read_yaml(path))
