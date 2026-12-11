@@ -70,6 +70,17 @@ class ExperimentConfig(BaseModel):
     s4_methods: list[Literal["majority", "borda"]] = Field(default_factory=lambda: ["majority"])
     max_turns: int = Field(12, gt=0)
     use_experiment_model: bool = False
+    # H6: değerlendirmeyi DeBERTa bölmesinin bir kümesiyle sınırla (split_config'teki seed/oranlar)
+    split: Literal["train", "validation", "test"] | None = None
+    split_config: Path | None = None
+    deberta_model: str = "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"
+    deberta_threshold: float = Field(0.5, ge=0.0, le=1.0)
+
+    @model_validator(mode="after")
+    def _split_needs_config(self) -> ExperimentConfig:
+        if self.split is not None and self.split_config is None:
+            raise ValueError("split verildiyse split_config da gerekli")
+        return self
 
 
 class DebertaConfig(BaseModel):

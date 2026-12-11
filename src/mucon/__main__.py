@@ -10,7 +10,13 @@ from typing import Annotated
 
 import typer
 
-from mucon.config import DEFAULT_CONFIG_PATH, PROJECT_ROOT, AppConfig, load_config
+from mucon.config import (
+    DEFAULT_CONFIG_PATH,
+    PROJECT_ROOT,
+    AppConfig,
+    ExperimentConfig,
+    load_config,
+)
 from mucon.env.event_planning import VenueDB, generate_mock_venues, planning_window
 from mucon.schemas import ConflictLabel
 
@@ -319,7 +325,9 @@ def extract_eval(
     typer.echo(f"→ {run_dir}")
 
 
-def _make_detector(name: str, db: VenueDB, llm: object) -> object:
+def _make_detector(
+    name: str, db: VenueDB, llm: object, exp: ExperimentConfig | None = None
+) -> object:
     """Dedektör örneği (yapıcıları farklı olduğu için tek yerde kurulur)."""
     from mucon.detect import DETECTORS
 
@@ -330,6 +338,11 @@ def _make_detector(name: str, db: VenueDB, llm: object) -> object:
         return cls(db)  # type: ignore[call-arg]
     if name == "llm_zero_shot":
         return cls(llm)  # type: ignore[call-arg]
+    if name == "deberta" and exp is not None:
+        model = exp.deberta_model
+        if (_abs(Path(model))).exists():  # yerel checkpoint
+            model = str(_abs(Path(model)))
+        return cls(model, threshold=exp.deberta_threshold)  # type: ignore[call-arg]
     return cls()
 
 
@@ -490,7 +503,20 @@ def detect_eval(
     exp = load_experiment_config(_abs(config))
     cfg = load_config(app_config)
     db = _venue_db(cfg, create=False)
-    scenarios = ScenarioGenerator.load(_abs(exp.scenarios_dir))[: n or exp.n_scenarios]
+    scenarios = ScenarioGenerator.load(_abs(exp.scenarios_dir))
+    if exp.split is not None:
+        from mucon.config import load_deberta_config
+        from mucon.detect.deberta import split_scenarios
+
+        assert exp.split_config is not None
+        dc = load_deberta_config(_abs(exp.split_config))
+        keep = set(
+            split_scenarios(scenarios, seed=dc.seed, val_frac=dc.val_frac, test_frac=dc.test_frac)[
+                exp.split
+            ]
+        )
+        scenarios = [sc for sc in scenarios if sc.id in keep]
+    scenarios = scenarios[: n or exp.n_scenarios]
     gold = gold_pairs(_gold_labels(cfg, scenarios))
     llm = LLMClient.from_config(cfg, experiment=exp.use_experiment_model)
     g = cfg.generation
@@ -561,7 +587,7 @@ def detect_eval(
 
     reports, rows = {}, []
     for det_name in exp.detectors:
-        det = _make_detector(det_name, db, llm)
+        det = _make_detector(det_name, db, llm, exp)
         if det_name == "llm_zero_shot":
             det.seed = exp.seed  # type: ignore[attr-defined]
         pred: dict = {}  # type: ignore[type-arg]
@@ -599,6 +625,8 @@ def detect_eval(
         "model": llm.model,
         "provider": str(llm.provider),
         "n_scenarios": len(scenarios),
+        "split": exp.split,
+        "deberta_model": exp.deberta_model if "deberta" in exp.detectors else None,
         "n_gold_conflicts": len(gold),
         "n_calls": llm.n_calls,
         "usage": llm.total_usage.model_dump(),

@@ -76,3 +76,65 @@ def test_build_pair_dataset(scenarios) -> None:  # type: ignore[no-untyped-def]
     assert n["validation"] + n["test"] + n["train"] // 2 == len(labels)
     test_ids = set(ds["test"]["scenario_id"])
     assert not test_ids & set(ds["train"]["scenario_id"])
+
+
+def _session(sc):  # type: ignore[no-untyped-def]
+    from mucon.schemas import Session
+
+    return Session(
+        id="t",
+        scenario_id=sc.id,
+        users=[p.user for p in sc.personas],
+        messages=sc.user_messages(),
+        constraints=list(sc.gold_constraints),
+    )
+
+
+def test_detect_thresholds_symmetric_scores(scenarios) -> None:  # type: ignore[no-untyped-def]
+    from mucon.detect.deberta import DebertaNLIDetector
+
+    sc = next(s for s in scenarios if any(lb.has_conflict for lb in s.gold_labels))
+    gold = next(lb for lb in sc.gold_labels if lb.has_conflict)
+    msgs = {m.id: m for m in sc.user_messages()}
+    hot = {message_text_of(msgs[i]) for i in gold.message_ids}
+
+    det = DebertaNLIDetector("fake", threshold=0.5)
+    seen: list[tuple[str, str]] = []
+
+    def fake_scores(pairs: list[tuple[str, str]]) -> list[float]:
+        seen.extend(pairs)
+        # yalnızca altın çifte bir yönde 0.9, ters yönde 0.3 → ortalama 0.6
+        return [
+            (0.9 if (p, h) == tuple(sorted(hot)) else 0.3) if {p, h} == hot else 0.0
+            for p, h in pairs
+        ]
+
+    det.pair_scores = fake_scores  # type: ignore[method-assign]
+    found = det.detect(_session(sc))
+    n = len(sc.user_messages())
+    assert len(seen) == n * (n - 1)  # her çift iki yönde
+    assert [sorted(c.message_ids) for c in found] == [sorted(gold.message_ids)]
+    assert found[0].confidence == pytest.approx(0.6)
+    a, b = (msgs[i] for i in found[0].message_ids)
+    assert a.turn < b.turn
+    assert (found[0].type.value == "revision") == (a.user_id == b.user_id)
+
+    det.threshold = 0.7
+    assert det.detect(_session(sc)) == []
+
+
+def message_text_of(m):  # type: ignore[no-untyped-def]
+    from mucon.detect.deberta import message_text
+
+    return message_text(m)
+
+
+def test_split_filter_config() -> None:
+    from pydantic import ValidationError
+
+    from mucon.config import ExperimentConfig, load_experiment_config
+
+    exp = load_experiment_config(ROOT / "configs/experiments/h6_detect_nli.yaml")
+    assert exp.split == "test" and "deberta" in exp.detectors
+    with pytest.raises(ValidationError):
+        ExperimentConfig(name="x", strategies=["s0_naive"], detectors=["oracle"], split="test")
