@@ -76,6 +76,7 @@ class PlannerAgent:
         dropped = set(action.dropped_constraint_ids)
         if dropped:
             session.constraints[:] = [c for c in session.constraints if c.id not in dropped]
+        session.constraints.extend(action.added_constraints)
         if action.is_interruption:
             session.messages.append(
                 Message(
