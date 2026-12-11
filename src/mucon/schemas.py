@@ -271,6 +271,17 @@ class ExtractionResult(_Model):
     constraints: list[ExtractedConstraint] = Field(default_factory=list)
 
 
+class CompromiseProposal(_Model):
+    """S3 uzlaştırma stratejisinin yapılandırılmış LLM çıktısı (H6)."""
+
+    message: str = Field(description="Çakışan kullanıcılara gösterilecek öneri metni")
+    options: list[str] = Field(default_factory=list, description="Somut uzlaşma seçenekleri")
+    yield_constraint_ids: list[str] = Field(
+        default_factory=list,
+        description="Kullanıcılar anlaşamazsa düşürülecek kısıtlar (çakışanların bir kısmı)",
+    )
+
+
 class Session(_Model):
     """Agent'ın gördüğü canlı oturum durumu (gizli tercihler yok)."""
 

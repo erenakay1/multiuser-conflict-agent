@@ -333,6 +333,18 @@ def _make_detector(name: str, db: VenueDB, llm: object) -> object:
     return cls()
 
 
+def _make_strategy(name: str, llm: object, cfg: AppConfig) -> object:
+    """Strateji örneği (S3 LLM ve tarih penceresi ister; diğerleri argümansız)."""
+    from mucon.strategies import STRATEGIES
+
+    if name == "s3_compromise":
+        g = cfg.generation
+        return STRATEGIES[name](  # type: ignore[call-arg]
+            llm, dates=planning_window(g.window_start, g.window_days), seed=cfg.seed
+        )
+    return STRATEGIES[name]()
+
+
 @app.command()
 def simulate(
     n: Annotated[int, typer.Option("--n", help="Senaryo sayısı (baştan)")] = 20,
@@ -372,6 +384,7 @@ def simulate(
     if llm.provider != "ollama" and not yes:
         n_msgs = sum(len(sc.user_messages()) for sc in scenarios)
         calls = len(names) * (0 if gold else n_msgs) + len(names) * len(scenarios) * 2
+        calls += len(scenarios) * 2 * ("s3_compromise" in names)  # öneri çağrıları
         typer.confirm(
             f"{llm.provider}/{llm.model} ile en fazla ~{calls} çağrı (~{calls * 900} token) "
             "yapılabilir. Devam?",
@@ -389,7 +402,8 @@ def simulate(
     runs, transcripts = [], []
     for sc in scenarios:
         for strat_name in names:
-            agent = PlannerAgent(llm, extractor, det, STRATEGIES[strat_name](), db)  # type: ignore[arg-type]
+            strat = _make_strategy(strat_name, llm, cfg)
+            agent = PlannerAgent(llm, extractor, det, strat, db)  # type: ignore[arg-type]
             users = [SimulatedUser(p, llm, seed=cfg.seed, venue_db=db) for p in sc.personas]
             ep = Episode(
                 sc, agent, users, db, gold_constraints=gold, max_interruptions=max_interruptions
