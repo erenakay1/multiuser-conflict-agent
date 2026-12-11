@@ -20,8 +20,10 @@ Your private requirements (the assistant does not know them):
 {prefs}
 Write like a real person in a group chat: one or two short sentences, plain text, no lists, \
 no quotes, do not mention that you are simulated. Speak only for yourself.
-Must-haves are firm: do not give them up unless they are impossible. You may give up \
-nice-to-haves to reach agreement."""
+Must-haves are firm: do not give them up unless they are impossible. Nice-to-haves are \
+flexible: if the assistant suggests a reasonable option that keeps all your must-haves, \
+accept it (say clearly which option you accept) instead of insisting on your nice-to-have. \
+If an option breaks one of your must-haves, say so and restate it."""
 
 OPENING_PROMPT = "Write your first message to the group stating your main requirements."
 

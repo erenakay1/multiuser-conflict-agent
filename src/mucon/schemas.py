@@ -280,6 +280,10 @@ class CompromiseProposal(_Model):
         default_factory=list,
         description="Kullanıcılar anlaşamazsa düşürülecek kısıtlar (çakışanların bir kısmı)",
     )
+    compromise_constraints: list[ExtractedConstraint] = Field(
+        default_factory=list,
+        description="Anlaşılamazsa çakışan kısıtların YERİNE uygulanacak orta değer(ler)",
+    )
 
 
 class Session(_Model):
@@ -331,6 +335,9 @@ class Action(_Model):
     dropped_constraint_ids: list[str] = Field(default_factory=list)
     target_user_ids: list[str] = Field(default_factory=list)
     options: list[str] = Field(default_factory=list, description="Oylama/uzlaşma seçenekleri")
+    added_constraints: list[Constraint] = Field(
+        default_factory=list, description="Agent'ın eklediği kısıtlar (S3 uzlaşma değeri)"
+    )
 
     @property
     def is_interruption(self) -> bool:

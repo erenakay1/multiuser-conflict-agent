@@ -333,14 +333,14 @@ def _make_detector(name: str, db: VenueDB, llm: object) -> object:
     return cls()
 
 
-def _make_strategy(name: str, llm: object, cfg: AppConfig) -> object:
-    """Strateji örneği (S3 LLM ve tarih penceresi ister; diğerleri argümansız)."""
+def _make_strategy(name: str, llm: object, cfg: AppConfig, db: VenueDB) -> object:
+    """Strateji örneği (S3 LLM, tarih penceresi ve mekan veritabanı ister)."""
     from mucon.strategies import STRATEGIES
 
     if name == "s3_compromise":
         g = cfg.generation
         return STRATEGIES[name](  # type: ignore[call-arg]
-            llm, dates=planning_window(g.window_start, g.window_days), seed=cfg.seed
+            llm, dates=planning_window(g.window_start, g.window_days), seed=cfg.seed, venue_db=db
         )
     return STRATEGIES[name]()
 
@@ -402,7 +402,7 @@ def simulate(
     runs, transcripts = [], []
     for sc in scenarios:
         for strat_name in names:
-            strat = _make_strategy(strat_name, llm, cfg)
+            strat = _make_strategy(strat_name, llm, cfg, db)
             agent = PlannerAgent(llm, extractor, det, strat, db)  # type: ignore[arg-type]
             users = [SimulatedUser(p, llm, seed=cfg.seed, venue_db=db) for p in sc.personas]
             ep = Episode(
