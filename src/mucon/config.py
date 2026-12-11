@@ -106,6 +106,19 @@ class DebertaConfig(BaseModel):
         return self
 
 
+class ParaphraseConfig(BaseModel):
+    """H6 paraphrase genelleme testi: hangi senaryolar, nereye, hangi model ayarlarıyla."""
+
+    name: str
+    seed: int = 42
+    split: Literal["train", "validation", "test"] = "test"
+    split_config: Path = Path("configs/experiments/h6_deberta.yaml")
+    out_dir: Path = Path("data/scenarios_paraphrased")
+    temperature: float = Field(0.7, ge=0.0, le=2.0)
+    max_attempts: int = Field(2, gt=0)
+    use_experiment_model: bool = True
+
+
 DEFAULT_ENV_PATH = PROJECT_ROOT / ".env"
 
 # Ortam değişkeni → LLMSettings alanı
@@ -160,3 +173,8 @@ def load_experiment_config(path: Path) -> ExperimentConfig:
 def load_deberta_config(path: Path) -> DebertaConfig:
     """configs/experiments/h6_*.yaml dosyasını DebertaConfig olarak yükler."""
     return DebertaConfig.model_validate(_read_yaml(path))
+
+
+def load_paraphrase_config(path: Path) -> ParaphraseConfig:
+    """configs/experiments/h6_paraphrase.yaml dosyasını ParaphraseConfig olarak yükler."""
+    return ParaphraseConfig.model_validate(_read_yaml(path))

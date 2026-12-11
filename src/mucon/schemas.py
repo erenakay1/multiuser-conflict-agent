@@ -271,6 +271,19 @@ class ExtractionResult(_Model):
     constraints: list[ExtractedConstraint] = Field(default_factory=list)
 
 
+class ParaphraseResult(_Model):
+    """Paraphrase üretecinin LLM çıktısı: mesajların yeniden yazımı, aynı sırada (H6)."""
+
+    messages: list[str]
+
+
+class ParaphraseCheck(_Model):
+    """Paraphrase hakeminin LLM çıktısı: gereksinimi değişen mesajların numaraları (1'den)."""
+
+    changed: list[int] = Field(default_factory=list)
+    reason: str = ""
+
+
 class Session(_Model):
     """Agent'ın gördüğü canlı oturum durumu (gizli tercihler yok)."""
 

@@ -511,10 +511,14 @@ def detect_eval(
 
         assert exp.split_config is not None
         dc = load_deberta_config(_abs(exp.split_config))
+        # bölme, split_config'in kendi senaryolarından hesaplanır (paraphrase klasörü aynı id'ler)
         keep = set(
-            split_scenarios(scenarios, seed=dc.seed, val_frac=dc.val_frac, test_frac=dc.test_frac)[
-                exp.split
-            ]
+            split_scenarios(
+                ScenarioGenerator.load(_abs(dc.scenarios_dir)),
+                seed=dc.seed,
+                val_frac=dc.val_frac,
+                test_frac=dc.test_frac,
+            )[exp.split]
         )
         scenarios = [sc for sc in scenarios if sc.id in keep]
     scenarios = scenarios[: n or exp.n_scenarios]
@@ -758,6 +762,95 @@ def detect_compare(
     md = compare_markdown(rows, len(gold))
     (run_dir / "compare.md").write_text(md, encoding="utf-8")
     typer.echo(md)
+    typer.echo(f"→ {run_dir}")
+
+
+@app.command()
+def paraphrase(
+    config: ConfigOpt = Path("configs/experiments/h6_paraphrase.yaml"),
+    n: Annotated[int | None, typer.Option("--n", help="İlk n senaryo (smoke test)")] = None,
+    yes: Annotated[bool, typer.Option("--yes", help="API maliyet onayını atla")] = False,
+    app_config: AppConfigOpt = DEFAULT_CONFIG_PATH,
+) -> None:
+    """Bir bölmenin senaryolarını anlamı koruyarak yeniden yazar (H6 genelleme testi).
+
+    → <out_dir>/<id>.json ve results/<tarih>_<ad>/{log.jsonl, summary.json, examples.md}
+    """
+    from mucon.config import load_deberta_config, load_paraphrase_config
+    from mucon.detect.deberta import split_scenarios
+    from mucon.llm.client import LLMClient
+    from mucon.sim.paraphrase import Paraphraser
+    from mucon.sim.scenario_generator import ScenarioGenerator
+
+    pc = load_paraphrase_config(_abs(config))
+    dc = load_deberta_config(_abs(pc.split_config))
+    cfg = load_config(app_config)
+    scenarios = ScenarioGenerator.load(_abs(dc.scenarios_dir))
+    keep = set(
+        split_scenarios(scenarios, seed=dc.seed, val_frac=dc.val_frac, test_frac=dc.test_frac)[
+            pc.split
+        ]
+    )
+    scenarios = [sc for sc in scenarios if sc.id in keep][:n]
+    llm = LLMClient.from_config(cfg, experiment=pc.use_experiment_model)
+    calls = 2 * len(scenarios)
+    if llm.provider != "ollama" and not yes:
+        typer.confirm(
+            f"{llm.provider}/{llm.model} ile ~{calls}–{calls * pc.max_attempts} çağrı yapılacak. "
+            "Devam?",
+            abort=True,
+        )
+    run_dir = _abs(cfg.paths.results_dir) / f"{date.today().isoformat()}_{pc.name}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(_abs(config), run_dir / "experiment.yaml")
+    shutil.copy(app_config, run_dir / "config.yaml")
+
+    para = Paraphraser(llm, seed=pc.seed, temperature=pc.temperature, max_attempts=pc.max_attempts)
+    done, logs = [], []
+    for k, sc in enumerate(scenarios, start=1):
+        new, log = para.paraphrase(sc)
+        logs.append(log)
+        if new is not None:
+            done.append(new)
+        if k % 10 == 0:
+            typer.echo(f"  {k}/{len(scenarios)} (geçen {len(done)})")
+    out_dir = _abs(pc.out_dir)
+    ScenarioGenerator.save(done, out_dir)
+
+    (run_dir / "log.jsonl").write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in logs), encoding="utf-8"
+    )
+    examples = ["| Scenario | Original | Paraphrase |", "|---|---|---|"]
+    by_id = {sc.id: sc for sc in scenarios}
+    for new in done:
+        for old_m, new_m in zip(by_id[new.id].user_messages(), new.user_messages(), strict=True):
+            shown = new_m.text if new_m.text != old_m.text else "_(kept original)_"
+            examples.append(f"| {new.id} | {old_m.text} | {shown} |")
+    (run_dir / "examples.md").write_text("\n".join(examples) + "\n", encoding="utf-8")
+    first_try = sum(1 for r in logs if r["attempts"] and r["attempts"][0].get("ok"))  # type: ignore[index]
+    summary = {
+        "experiment": pc.name,
+        "model": llm.model,
+        "provider": str(llm.provider),
+        "split": pc.split,
+        "n_scenarios": len(scenarios),
+        "n_paraphrased": len(done),
+        "n_passed_first_attempt": first_try,
+        "dropped": [r["scenario_id"] for r in logs if r["scenario_id"] not in {s.id for s in done}],
+        "n_messages": sum(len(sc.user_messages()) for sc in done),
+        "n_messages_reverted": sum(len(r.get("reverted", [])) for r in logs),  # type: ignore[arg-type]
+        "out_dir": str(pc.out_dir),
+        "n_calls": llm.n_calls,
+        "usage": llm.total_usage.model_dump(),
+    }
+    (run_dir / "summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    typer.echo(
+        f"{len(done)}/{len(scenarios)} senaryo; {summary['n_messages_reverted']}/"
+        f"{summary['n_messages']} mesaj orijinal kaldı (ilk denemede tam geçen {first_try}); "
+        f"{llm.n_calls} çağrı → {out_dir}"
+    )
     typer.echo(f"→ {run_dir}")
 
 
