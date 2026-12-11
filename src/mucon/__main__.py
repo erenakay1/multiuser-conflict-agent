@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+import yaml
 
 from mucon.config import (
     DEFAULT_CONFIG_PATH,
@@ -635,6 +636,63 @@ def detect_eval(
     }
     (run_dir / "summary.json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    typer.echo(f"→ {run_dir}")
+
+
+@app.command("deberta-train")
+def deberta_train(
+    config: ConfigOpt = Path("configs/experiments/h6_deberta.yaml"),
+    epochs: Annotated[
+        int | None, typer.Option(help="Epoch sayısı (config'i ezer; smoke test)")
+    ] = None,
+    name: Annotated[
+        str | None, typer.Option(help="Sonuç klasörü eki (varsayılan: config adı)")
+    ] = None,
+    app_config: AppConfigOpt = DEFAULT_CONFIG_PATH,
+) -> None:
+    """DeBERTa çakışma sınıflandırıcısını fine-tune eder (yerel, API yok).
+
+    → results/<tarih>_<ad>/{experiment.yaml, config.yaml, split.json, train.json, model/}
+    """
+    from mucon.config import load_deberta_config
+    from mucon.detect.deberta import build_pair_dataset, finetune, split_scenarios
+    from mucon.sim.scenario_generator import ScenarioGenerator
+
+    dc = load_deberta_config(_abs(config))
+    if epochs is not None:
+        dc = dc.model_copy(update={"epochs": epochs})
+    cfg = load_config(app_config)
+    scenarios = ScenarioGenerator.load(_abs(dc.scenarios_dir))
+    labels = _gold_labels(cfg, scenarios)
+    ds = build_pair_dataset(
+        scenarios,
+        labels,
+        seed=dc.seed,
+        val_frac=dc.val_frac,
+        test_frac=dc.test_frac,
+        symmetric_train=dc.symmetric_train,
+    )
+    run_dir = _abs(cfg.paths.results_dir) / f"{date.today().isoformat()}_{name or dc.name}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "experiment.yaml").write_text(
+        yaml.safe_dump(dc.model_dump(mode="json"), sort_keys=False, allow_unicode=True),
+        encoding="utf-8",
+    )
+    shutil.copy(app_config, run_dir / "config.yaml")
+    split = split_scenarios(scenarios, seed=dc.seed, val_frac=dc.val_frac, test_frac=dc.test_frac)
+    (run_dir / "split.json").write_text(json.dumps(split, indent=1) + "\n", encoding="utf-8")
+    typer.echo(
+        f"train={len(ds['train'])} val={len(ds['validation'])} test={len(ds['test'])} satır; "
+        f"{dc.model_name}, {dc.epochs} epoch"
+    )
+    result = finetune(ds, dc, run_dir)
+    (run_dir / "train.json").write_text(
+        json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    typer.echo(
+        f"en iyi epoch {result['best_epoch']}: val F1={result['val_f1']:.3f} "
+        f"eşik={result['threshold']:.2f}"
     )
     typer.echo(f"→ {run_dir}")
 

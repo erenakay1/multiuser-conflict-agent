@@ -74,7 +74,7 @@ class ExperimentConfig(BaseModel):
     split: Literal["train", "validation", "test"] | None = None
     split_config: Path | None = None
     deberta_model: str = "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"
-    deberta_threshold: float = Field(0.5, ge=0.0, le=1.0)
+    deberta_threshold: float | None = Field(None, ge=0.0, le=1.0)  # None → checkpoint eşiği
 
     @model_validator(mode="after")
     def _split_needs_config(self) -> ExperimentConfig:

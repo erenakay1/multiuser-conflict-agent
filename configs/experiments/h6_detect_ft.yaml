@@ -1,0 +1,19 @@
+# H6: fine-tune edilmiş DeBERTa — DeBERTa test kümesinde (eğitimde görülmemiş 46 senaryo).
+# Önce `mucon deberta-train`; eşik checkpoint'teki threshold.json'dan (validation'da seçildi).
+# `mucon detect-eval -c configs/experiments/h6_detect_ft.yaml` (API çağrısı yok)
+name: h6_detect_ft
+seed: 42
+
+scenarios_dir: data/scenarios
+n_scenarios: 300
+split: test
+split_config: configs/experiments/h6_deberta.yaml
+
+strategies: [s0_naive]
+detectors:
+  - oracle
+  - rule_based
+  - deberta
+
+deberta_model: results/2026-12-11_h6_deberta/model
+use_experiment_model: false

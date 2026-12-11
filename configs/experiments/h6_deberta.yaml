@@ -3,7 +3,8 @@ name: h6_deberta
 seed: 42
 
 scenarios_dir: data/scenarios
-model_name: microsoft/deberta-v3-base
+# MNLI ile ön-eğitilmiş başlangıç: NLI bilgisi var, sınıflandırıcı katmanı 2 sınıfla yeniden kurulur
+model_name: MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli
 
 # Bölme senaryo bazında ve senaryo türüne göre tabakalı (aynı senaryonun çiftleri tek kümede)
 val_frac: 0.15

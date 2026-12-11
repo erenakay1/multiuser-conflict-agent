@@ -7,6 +7,7 @@ fonksiyon içinde yapılmalı, modül seviyesinde değil.
 from __future__ import annotations
 
 import itertools
+import json
 import random
 from collections import defaultdict
 from pathlib import Path
@@ -24,12 +25,27 @@ from mucon.schemas import (
     Session,
 )
 
+THRESHOLD_FILE = "threshold.json"
+
 if TYPE_CHECKING:
     from datasets import DatasetDict
 
+    from mucon.config import DebertaConfig
+
+
+def _saved_threshold(model_path: str | Path, default: float = 0.5) -> float:
+    """Fine-tune checkpoint'indeki threshold.json (validation'da seçilen eşik), yoksa default."""
+    path = Path(model_path) / THRESHOLD_FILE
+    if path.is_file():
+        return float(json.loads(path.read_text(encoding="utf-8"))["threshold"])
+    return default
+
 
 class DebertaNLIDetector(ConflictDetector):
-    """Mesaj çiftlerini NLI ile sınıflar; 'contradiction' olasılığı eşiği aşarsa çakışma."""
+    """Mesaj çiftlerini NLI ile sınıflar; çakışma olasılığı eşiği aşarsa çakışma.
+
+    `threshold` verilmezse checkpoint'teki threshold.json, o da yoksa 0.5 kullanılır.
+    """
 
     name: ClassVar[str] = "deberta"
 
@@ -37,14 +53,14 @@ class DebertaNLIDetector(ConflictDetector):
         self,
         model_path: str | Path = "microsoft/deberta-v3-base",
         *,
-        threshold: float = 0.5,
+        threshold: float | None = None,
         device: str | None = None,
         symmetric: bool = True,
         max_length: int = 128,
         batch_size: int = 32,
     ) -> None:
         self.model_path = model_path
-        self.threshold = threshold
+        self.threshold = threshold if threshold is not None else _saved_threshold(model_path)
         self.device = device
         self.symmetric = symmetric
         self.max_length = max_length
@@ -65,7 +81,9 @@ class DebertaNLIDetector(ConflictDetector):
         if self.device is None:
             self.device = "mps" if torch.backends.mps.is_available() else "cpu"
         self._tokenizer = AutoTokenizer.from_pretrained(str(self.model_path))
-        self._model = AutoModelForSequenceClassification.from_pretrained(str(self.model_path))
+        self._model = AutoModelForSequenceClassification.from_pretrained(
+            str(self.model_path), dtype=torch.float32
+        )
         self._model.to(self.device).eval()
         id2label = {int(k): str(v).lower() for k, v in self._model.config.id2label.items()}
         contra = [i for i, name in id2label.items() if name.startswith("contradict")]
@@ -233,7 +251,137 @@ def build_pair_dataset(
     )
 
 
-def finetune(train: object, eval: object, out_dir: Path, *, seed: int, epochs: int = 3) -> Path:
-    """DeBERTa'yı çakışma çiftleri üzerinde fine-tune eder; checkpoint yolunu döndürür."""
-    # TODO(H6): DeBERTa fine-tune (transformers Trainer)
-    raise NotImplementedError
+def best_threshold(labels: list[int], scores: list[float]) -> tuple[float, float]:
+    """F1'i en yüksek yapan eşik (0.01–0.99 ızgarası) ve o F1; eşitlikte küçük eşik."""
+    n_gold = sum(labels)
+    best = (0.5, 0.0)
+    for k in range(1, 100):
+        t = k / 100
+        pred = [s >= t for s in scores]
+        tp = sum(p and y == 1 for p, y in zip(pred, labels, strict=True))
+        n_pred = sum(pred)
+        if not tp:
+            continue
+        prec, rec = tp / n_pred, tp / n_gold
+        f1 = 2 * prec * rec / (prec + rec)
+        if f1 > best[1] + 1e-12:
+            best = (t, f1)
+    return best
+
+
+def finetune(ds: DatasetDict, cfg: DebertaConfig, out_dir: Path) -> dict[str, object]:
+    """İkili çakışma sınıflandırıcısını fine-tune eder (sade torch döngüsü, MPS/CPU).
+
+    - Başlangıç `cfg.model_name`; sınıflandırma katmanı 2 sınıfla yeniden kurulur.
+    - Sınıf dengesizliği için ters frekans ağırlıklı çapraz entropi.
+    - Her epoch sonunda validation'da en iyi eşik ve F1 ölçülür; en iyi epoch
+      `out_dir/model/` altına, eşiği `threshold.json`'a kaydedilir.
+    Döndürür: epoch geçmişi ve seçilen epoch/eşik.
+    """
+    import torch
+    from transformers import (
+        AutoModelForSequenceClassification,
+        AutoTokenizer,
+        get_linear_schedule_with_warmup,
+    )
+
+    torch.manual_seed(cfg.seed)
+    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    tok = AutoTokenizer.from_pretrained(cfg.model_name)
+    model = AutoModelForSequenceClassification.from_pretrained(
+        cfg.model_name,
+        num_labels=2,
+        id2label={0: "no_conflict", 1: "conflict"},
+        label2id={"no_conflict": 0, "conflict": 1},
+        ignore_mismatched_sizes=True,
+        dtype=torch.float32,  # checkpoint fp16; MPS'te fp16 eğitim NaN veriyor
+    ).to(device)
+
+    train = ds["train"]
+    labels = torch.tensor(train["label"])
+    n_pos = int(labels.sum())
+    weight = torch.tensor([1.0, (len(labels) - n_pos) / max(n_pos, 1)], device=device)
+    loss_fn = torch.nn.CrossEntropyLoss(weight=weight)
+
+    steps_per_epoch = -(-len(train) // cfg.batch_size)
+    total = steps_per_epoch * cfg.epochs
+    opt = torch.optim.AdamW(model.parameters(), lr=cfg.learning_rate, weight_decay=0.01)
+    sched = get_linear_schedule_with_warmup(opt, int(0.1 * total), total)
+    gen = torch.Generator().manual_seed(cfg.seed)
+
+    def encode(rows: dict[str, list[object]]) -> Any:
+        return tok(
+            rows["premise"],
+            rows["hypothesis"],
+            truncation=True,
+            max_length=cfg.max_length,
+            padding=True,
+            return_tensors="pt",
+        ).to(device)
+
+    def val_scores() -> list[float]:
+        model.eval()
+        val = ds["validation"]
+        out: list[float] = []
+        with torch.no_grad():
+            for i in range(0, len(val), 64):
+                rows = val[i : i + 64]
+                fwd = encode(rows)
+                rev = encode({"premise": rows["hypothesis"], "hypothesis": rows["premise"]})
+                p1 = model(**fwd).logits.float().softmax(-1)[:, 1]
+                p2 = model(**rev).logits.float().softmax(-1)[:, 1]
+                out.extend(((p1 + p2) / 2).tolist())
+        return out
+
+    history: list[dict[str, float]] = []
+    best_f1, best_epoch, best_t = -1.0, 0, 0.5
+    model_dir = out_dir / "model"
+    for epoch in range(1, cfg.epochs + 1):
+        model.train()
+        order = torch.randperm(len(train), generator=gen).tolist()
+        running = 0.0
+        for step in range(steps_per_epoch):
+            idx = order[step * cfg.batch_size : (step + 1) * cfg.batch_size]
+            batch = train[idx]
+            logits = model(**encode(batch)).logits.float()
+            loss = loss_fn(logits, torch.tensor(batch["label"], device=device))
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step()
+            sched.step()
+            opt.zero_grad()
+            running += loss.item()
+            if (step + 1) % 50 == 0:
+                print(
+                    f"  epoch {epoch} adım {step + 1}/{steps_per_epoch} "
+                    f"loss={running / (step + 1):.4f}"
+                )
+        t, f1 = best_threshold(ds["validation"]["label"], val_scores())
+        history.append(
+            {
+                "epoch": epoch,
+                "train_loss": running / steps_per_epoch,
+                "val_f1": f1,
+                "val_threshold": t,
+            }
+        )
+        print(
+            f"epoch {epoch}: train_loss={running / steps_per_epoch:.4f} val_F1={f1:.3f} (t={t:.2f})"
+        )
+        if f1 > best_f1:
+            best_f1, best_epoch, best_t = f1, epoch, t
+            model.save_pretrained(model_dir)
+            tok.save_pretrained(model_dir)
+            (model_dir / THRESHOLD_FILE).write_text(
+                json.dumps({"threshold": t, "val_f1": f1, "epoch": epoch}) + "\n", encoding="utf-8"
+            )
+    return {
+        "device": device,
+        "n_train_rows": len(train),
+        "n_train_pos": n_pos,
+        "history": history,
+        "best_epoch": best_epoch,
+        "val_f1": best_f1,
+        "threshold": best_t,
+        "model_dir": str(model_dir),
+    }

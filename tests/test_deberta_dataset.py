@@ -138,3 +138,22 @@ def test_split_filter_config() -> None:
     assert exp.split == "test" and "deberta" in exp.detectors
     with pytest.raises(ValidationError):
         ExperimentConfig(name="x", strategies=["s0_naive"], detectors=["oracle"], split="test")
+
+
+def test_best_threshold() -> None:
+    from mucon.detect.deberta import best_threshold
+
+    labels = [1, 1, 0, 0, 0]
+    scores = [0.9, 0.6, 0.55, 0.2, 0.1]
+    t, f1 = best_threshold(labels, scores)
+    assert f1 == pytest.approx(1.0) and 0.55 < t <= 0.6
+    assert best_threshold([1, 0], [0.0, 0.0]) == (0.5, 0.0)
+
+
+def test_saved_threshold_used(tmp_path: Path) -> None:
+    from mucon.detect.deberta import THRESHOLD_FILE, DebertaNLIDetector
+
+    (tmp_path / THRESHOLD_FILE).write_text('{"threshold": 0.73}')
+    assert DebertaNLIDetector(tmp_path).threshold == 0.73
+    assert DebertaNLIDetector(tmp_path, threshold=0.4).threshold == 0.4
+    assert DebertaNLIDetector("hub/model").threshold == 0.5
