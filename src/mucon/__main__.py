@@ -9,8 +9,15 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+import yaml
 
-from mucon.config import DEFAULT_CONFIG_PATH, PROJECT_ROOT, AppConfig, load_config
+from mucon.config import (
+    DEFAULT_CONFIG_PATH,
+    PROJECT_ROOT,
+    AppConfig,
+    ExperimentConfig,
+    load_config,
+)
 from mucon.env.event_planning import VenueDB, generate_mock_venues, planning_window
 from mucon.schemas import ConflictLabel
 
@@ -319,7 +326,9 @@ def extract_eval(
     typer.echo(f"→ {run_dir}")
 
 
-def _make_detector(name: str, db: VenueDB, llm: object) -> object:
+def _make_detector(
+    name: str, db: VenueDB, llm: object, exp: ExperimentConfig | None = None
+) -> object:
     """Dedektör örneği (yapıcıları farklı olduğu için tek yerde kurulur)."""
     from mucon.detect import DETECTORS
 
@@ -330,6 +339,11 @@ def _make_detector(name: str, db: VenueDB, llm: object) -> object:
         return cls(db)  # type: ignore[call-arg]
     if name == "llm_zero_shot":
         return cls(llm)  # type: ignore[call-arg]
+    if name == "deberta" and exp is not None:
+        model = exp.deberta_model
+        if (_abs(Path(model))).exists():  # yerel checkpoint
+            model = str(_abs(Path(model)))
+        return cls(model, threshold=exp.deberta_threshold)  # type: ignore[call-arg]
     return cls()
 
 
@@ -504,7 +518,24 @@ def detect_eval(
     exp = load_experiment_config(_abs(config))
     cfg = load_config(app_config)
     db = _venue_db(cfg, create=False)
-    scenarios = ScenarioGenerator.load(_abs(exp.scenarios_dir))[: n or exp.n_scenarios]
+    scenarios = ScenarioGenerator.load(_abs(exp.scenarios_dir))
+    if exp.split is not None:
+        from mucon.config import load_deberta_config
+        from mucon.detect.deberta import split_scenarios
+
+        assert exp.split_config is not None
+        dc = load_deberta_config(_abs(exp.split_config))
+        # bölme, split_config'in kendi senaryolarından hesaplanır (paraphrase klasörü aynı id'ler)
+        keep = set(
+            split_scenarios(
+                ScenarioGenerator.load(_abs(dc.scenarios_dir)),
+                seed=dc.seed,
+                val_frac=dc.val_frac,
+                test_frac=dc.test_frac,
+            )[exp.split]
+        )
+        scenarios = [sc for sc in scenarios if sc.id in keep]
+    scenarios = scenarios[: n or exp.n_scenarios]
     gold = gold_pairs(_gold_labels(cfg, scenarios))
     llm = LLMClient.from_config(cfg, experiment=exp.use_experiment_model)
     g = cfg.generation
@@ -575,7 +606,7 @@ def detect_eval(
 
     reports, rows = {}, []
     for det_name in exp.detectors:
-        det = _make_detector(det_name, db, llm)
+        det = _make_detector(det_name, db, llm, exp)
         if det_name == "llm_zero_shot":
             det.seed = exp.seed  # type: ignore[attr-defined]
         pred: dict = {}  # type: ignore[type-arg]
@@ -613,6 +644,8 @@ def detect_eval(
         "model": llm.model,
         "provider": str(llm.provider),
         "n_scenarios": len(scenarios),
+        "split": exp.split,
+        "deberta_model": exp.deberta_model if "deberta" in exp.detectors else None,
         "n_gold_conflicts": len(gold),
         "n_calls": llm.n_calls,
         "usage": llm.total_usage.model_dump(),
@@ -621,6 +654,216 @@ def detect_eval(
     }
     (run_dir / "summary.json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    typer.echo(f"→ {run_dir}")
+
+
+@app.command("deberta-train")
+def deberta_train(
+    config: ConfigOpt = Path("configs/experiments/h6_deberta.yaml"),
+    epochs: Annotated[
+        int | None, typer.Option(help="Epoch sayısı (config'i ezer; smoke test)")
+    ] = None,
+    name: Annotated[
+        str | None, typer.Option(help="Sonuç klasörü eki (varsayılan: config adı)")
+    ] = None,
+    app_config: AppConfigOpt = DEFAULT_CONFIG_PATH,
+) -> None:
+    """DeBERTa çakışma sınıflandırıcısını fine-tune eder (yerel, API yok).
+
+    → results/<tarih>_<ad>/{experiment.yaml, config.yaml, split.json, train.json, model/}
+    """
+    from mucon.config import load_deberta_config
+    from mucon.detect.deberta import build_pair_dataset, finetune, split_scenarios
+    from mucon.sim.scenario_generator import ScenarioGenerator
+
+    dc = load_deberta_config(_abs(config))
+    if epochs is not None:
+        dc = dc.model_copy(update={"epochs": epochs})
+    cfg = load_config(app_config)
+    scenarios = ScenarioGenerator.load(_abs(dc.scenarios_dir))
+    labels = _gold_labels(cfg, scenarios)
+    ds = build_pair_dataset(
+        scenarios,
+        labels,
+        seed=dc.seed,
+        val_frac=dc.val_frac,
+        test_frac=dc.test_frac,
+        symmetric_train=dc.symmetric_train,
+    )
+    run_dir = _abs(cfg.paths.results_dir) / f"{date.today().isoformat()}_{name or dc.name}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "experiment.yaml").write_text(
+        yaml.safe_dump(dc.model_dump(mode="json"), sort_keys=False, allow_unicode=True),
+        encoding="utf-8",
+    )
+    shutil.copy(app_config, run_dir / "config.yaml")
+    split = split_scenarios(scenarios, seed=dc.seed, val_frac=dc.val_frac, test_frac=dc.test_frac)
+    (run_dir / "split.json").write_text(json.dumps(split, indent=1) + "\n", encoding="utf-8")
+    typer.echo(
+        f"train={len(ds['train'])} val={len(ds['validation'])} test={len(ds['test'])} satır; "
+        f"{dc.model_name}, {dc.epochs} epoch"
+    )
+    result = finetune(ds, dc, run_dir)
+    (run_dir / "train.json").write_text(
+        json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    typer.echo(
+        f"en iyi epoch {result['best_epoch']}: val F1={result['val_f1']:.3f} "
+        f"eşik={result['threshold']:.2f}"
+    )
+    typer.echo(f"→ {run_dir}")
+
+
+@app.command("detect-compare")
+def detect_compare(
+    run_dirs: Annotated[list[Path], typer.Argument(help="detect-eval sonuç klasörleri")],
+    split: Annotated[
+        str | None, typer.Option(help="train | validation | test (DeBERTa bölmesi)")
+    ] = "test",
+    split_config: Annotated[Path, typer.Option(help="Bölme seed/oranları")] = Path(
+        "configs/experiments/h6_deberta.yaml"
+    ),
+    exclude: Annotated[
+        list[str] | None, typer.Option(help="Atlanacak 'koşu:dedektör' (tekrarlanabilir)")
+    ] = None,
+    name: Annotated[str, typer.Option(help="Sonuç klasörü eki")] = "detect-compare",
+    app_config: AppConfigOpt = DEFAULT_CONFIG_PATH,
+) -> None:
+    """Koşuların dedektörlerini aynı senaryo kümesinde karşılaştırır (API çağrısı yok).
+
+    → results/<tarih>_<ad>/{compare.json, compare.md, split_config.yaml}
+    """
+    from mucon.config import load_deberta_config
+    from mucon.detect.deberta import split_scenarios
+    from mucon.eval.compare import compare_markdown, compare_runs
+    from mucon.eval.metrics import gold_pairs
+    from mucon.sim.scenario_generator import ScenarioGenerator
+
+    cfg = load_config(app_config)
+    dc = load_deberta_config(_abs(split_config))
+    scenarios = ScenarioGenerator.load(_abs(dc.scenarios_dir))
+    if split is not None:
+        keep = set(
+            split_scenarios(scenarios, seed=dc.seed, val_frac=dc.val_frac, test_frac=dc.test_frac)[
+                split
+            ]
+        )
+        scenarios = [sc for sc in scenarios if sc.id in keep]
+    gold = gold_pairs(_gold_labels(cfg, scenarios))
+    skip = set(exclude or [])
+    runs: dict[str, list[dict]] = {}  # type: ignore[type-arg]
+    for d in run_dirs:
+        path = _abs(d)
+        rows = [
+            json.loads(line)
+            for line in (path / "predictions.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
+        runs[path.name] = [r for r in rows if f"{path.name}:{r['detector']}" not in skip]
+    rows = compare_runs(runs, gold, scenarios)
+    run_dir = _abs(cfg.paths.results_dir) / f"{date.today().isoformat()}_{name}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(_abs(split_config), run_dir / "split_config.yaml")
+    (run_dir / "compare.json").write_text(
+        json.dumps(
+            {"split": split, "n_scenarios": len(scenarios), "n_gold": len(gold), "rows": rows},
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    md = compare_markdown(rows, len(gold))
+    (run_dir / "compare.md").write_text(md, encoding="utf-8")
+    typer.echo(md)
+    typer.echo(f"→ {run_dir}")
+
+
+@app.command()
+def paraphrase(
+    config: ConfigOpt = Path("configs/experiments/h6_paraphrase.yaml"),
+    n: Annotated[int | None, typer.Option("--n", help="İlk n senaryo (smoke test)")] = None,
+    yes: Annotated[bool, typer.Option("--yes", help="API maliyet onayını atla")] = False,
+    app_config: AppConfigOpt = DEFAULT_CONFIG_PATH,
+) -> None:
+    """Bir bölmenin senaryolarını anlamı koruyarak yeniden yazar (H6 genelleme testi).
+
+    → <out_dir>/<id>.json ve results/<tarih>_<ad>/{log.jsonl, summary.json, examples.md}
+    """
+    from mucon.config import load_deberta_config, load_paraphrase_config
+    from mucon.detect.deberta import split_scenarios
+    from mucon.llm.client import LLMClient
+    from mucon.sim.paraphrase import Paraphraser
+    from mucon.sim.scenario_generator import ScenarioGenerator
+
+    pc = load_paraphrase_config(_abs(config))
+    dc = load_deberta_config(_abs(pc.split_config))
+    cfg = load_config(app_config)
+    scenarios = ScenarioGenerator.load(_abs(dc.scenarios_dir))
+    keep = set(
+        split_scenarios(scenarios, seed=dc.seed, val_frac=dc.val_frac, test_frac=dc.test_frac)[
+            pc.split
+        ]
+    )
+    scenarios = [sc for sc in scenarios if sc.id in keep][:n]
+    llm = LLMClient.from_config(cfg, experiment=pc.use_experiment_model)
+    calls = 2 * len(scenarios)
+    if llm.provider != "ollama" and not yes:
+        typer.confirm(
+            f"{llm.provider}/{llm.model} ile ~{calls}–{calls * pc.max_attempts} çağrı yapılacak. "
+            "Devam?",
+            abort=True,
+        )
+    run_dir = _abs(cfg.paths.results_dir) / f"{date.today().isoformat()}_{pc.name}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(_abs(config), run_dir / "experiment.yaml")
+    shutil.copy(app_config, run_dir / "config.yaml")
+
+    para = Paraphraser(llm, seed=pc.seed, temperature=pc.temperature, max_attempts=pc.max_attempts)
+    done, logs = [], []
+    for k, sc in enumerate(scenarios, start=1):
+        new, log = para.paraphrase(sc)
+        logs.append(log)
+        if new is not None:
+            done.append(new)
+        if k % 10 == 0:
+            typer.echo(f"  {k}/{len(scenarios)} (geçen {len(done)})")
+    out_dir = _abs(pc.out_dir)
+    ScenarioGenerator.save(done, out_dir)
+
+    (run_dir / "log.jsonl").write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in logs), encoding="utf-8"
+    )
+    examples = ["| Scenario | Original | Paraphrase |", "|---|---|---|"]
+    by_id = {sc.id: sc for sc in scenarios}
+    for new in done:
+        for old_m, new_m in zip(by_id[new.id].user_messages(), new.user_messages(), strict=True):
+            shown = new_m.text if new_m.text != old_m.text else "_(kept original)_"
+            examples.append(f"| {new.id} | {old_m.text} | {shown} |")
+    (run_dir / "examples.md").write_text("\n".join(examples) + "\n", encoding="utf-8")
+    first_try = sum(1 for r in logs if r["attempts"] and r["attempts"][0].get("ok"))  # type: ignore[index]
+    summary = {
+        "experiment": pc.name,
+        "model": llm.model,
+        "provider": str(llm.provider),
+        "split": pc.split,
+        "n_scenarios": len(scenarios),
+        "n_paraphrased": len(done),
+        "n_passed_first_attempt": first_try,
+        "dropped": [r["scenario_id"] for r in logs if r["scenario_id"] not in {s.id for s in done}],
+        "n_messages": sum(len(sc.user_messages()) for sc in done),
+        "n_messages_reverted": sum(len(r.get("reverted", [])) for r in logs),  # type: ignore[arg-type]
+        "out_dir": str(pc.out_dir),
+        "n_calls": llm.n_calls,
+        "usage": llm.total_usage.model_dump(),
+    }
+    (run_dir / "summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    typer.echo(
+        f"{len(done)}/{len(scenarios)} senaryo; {summary['n_messages_reverted']}/"
+        f"{summary['n_messages']} mesaj orijinal kaldı (ilk denemede tam geçen {first_try}); "
+        f"{llm.n_calls} çağrı → {out_dir}"
     )
     typer.echo(f"→ {run_dir}")
 

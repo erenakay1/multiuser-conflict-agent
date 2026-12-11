@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 import yaml
 from dotenv import dotenv_values
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, model_validator
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "configs" / "default.yaml"
@@ -70,6 +70,53 @@ class ExperimentConfig(BaseModel):
     s4_methods: list[Literal["majority", "borda"]] = Field(default_factory=lambda: ["majority"])
     max_turns: int = Field(12, gt=0)
     use_experiment_model: bool = False
+    # H6: değerlendirmeyi DeBERTa bölmesinin bir kümesiyle sınırla (split_config'teki seed/oranlar)
+    split: Literal["train", "validation", "test"] | None = None
+    split_config: Path | None = None
+    deberta_model: str = "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"
+    deberta_threshold: float | None = Field(None, ge=0.0, le=1.0)  # None → checkpoint eşiği
+
+    @model_validator(mode="after")
+    def _split_needs_config(self) -> ExperimentConfig:
+        if self.split is not None and self.split_config is None:
+            raise ValueError("split verildiyse split_config da gerekli")
+        return self
+
+
+class DebertaConfig(BaseModel):
+    """H6 DeBERTa/NLI dedektörü: veri bölme ve eğitim ayarları (configs/experiments/h6_*.yaml)."""
+
+    name: str
+    seed: int = 42
+    scenarios_dir: Path = Path("data/scenarios")
+    model_name: str = "microsoft/deberta-v3-base"
+    val_frac: float = Field(0.15, ge=0.0, lt=1.0)
+    test_frac: float = Field(0.15, gt=0.0, lt=1.0)
+    symmetric_train: bool = True
+    max_length: int = Field(128, gt=0)
+    epochs: int = Field(3, gt=0)
+    batch_size: int = Field(16, gt=0)
+    learning_rate: float = Field(2e-5, gt=0.0)
+    threshold: float = Field(0.5, ge=0.0, le=1.0)
+
+    @model_validator(mode="after")
+    def _fractions(self) -> DebertaConfig:
+        if self.val_frac + self.test_frac >= 1.0:
+            raise ValueError("val_frac + test_frac < 1 olmalı")
+        return self
+
+
+class ParaphraseConfig(BaseModel):
+    """H6 paraphrase genelleme testi: hangi senaryolar, nereye, hangi model ayarlarıyla."""
+
+    name: str
+    seed: int = 42
+    split: Literal["train", "validation", "test"] = "test"
+    split_config: Path = Path("configs/experiments/h6_deberta.yaml")
+    out_dir: Path = Path("data/scenarios_paraphrased")
+    temperature: float = Field(0.7, ge=0.0, le=2.0)
+    max_attempts: int = Field(2, gt=0)
+    use_experiment_model: bool = True
 
 
 DEFAULT_ENV_PATH = PROJECT_ROOT / ".env"
@@ -121,3 +168,13 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH, env_file: Path | None = None) 
 def load_experiment_config(path: Path) -> ExperimentConfig:
     """configs/experiments/*.yaml dosyasını ExperimentConfig olarak yükler."""
     return ExperimentConfig.model_validate(_read_yaml(path))
+
+
+def load_deberta_config(path: Path) -> DebertaConfig:
+    """configs/experiments/h6_*.yaml dosyasını DebertaConfig olarak yükler."""
+    return DebertaConfig.model_validate(_read_yaml(path))
+
+
+def load_paraphrase_config(path: Path) -> ParaphraseConfig:
+    """configs/experiments/h6_paraphrase.yaml dosyasını ParaphraseConfig olarak yükler."""
+    return ParaphraseConfig.model_validate(_read_yaml(path))

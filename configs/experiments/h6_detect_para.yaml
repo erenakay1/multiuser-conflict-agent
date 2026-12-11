@@ -1,0 +1,21 @@
+# H6: paraphrase edilmiş test senaryolarında dedektörler (genelleme testi).
+# `mucon detect-eval -c configs/experiments/h6_detect_para.yaml --extract`
+#   --extract: kural/oracle dedektörleri yeni metinden çıkarılan kısıtlarla çalışır (gold kısıtlar
+#   metinden bağımsız olduğu için paraphrase testinde anlamsız olurdu).
+name: h6_detect_para
+seed: 42
+
+scenarios_dir: data/scenarios_paraphrased
+n_scenarios: 300
+split: test
+split_config: configs/experiments/h6_deberta.yaml
+
+strategies: [s0_naive]
+detectors:
+  - oracle
+  - rule_based
+  - llm_zero_shot
+  - deberta
+
+deberta_model: results/2026-12-11_h6_deberta/model
+use_experiment_model: true

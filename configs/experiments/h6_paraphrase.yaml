@@ -1,0 +1,10 @@
+# H6: paraphrase genelleme testi — DeBERTa test kümesinin mesajlarını anlamı koruyarak yeniden yaz.
+# `mucon paraphrase -c configs/experiments/h6_paraphrase.yaml` (DeepInfra; önce maliyet onayı)
+name: h6_paraphrase
+seed: 42
+split: test
+split_config: configs/experiments/h6_deberta.yaml
+out_dir: data/scenarios_paraphrased   # aynı senaryo/mesaj id'leri → altın etiketler geçerli
+temperature: 0.7                      # çeşitlilik için; hakem çağrısı 0.0
+max_attempts: 3                       # en az itirazlı deneme seçilir; itiraz edilen mesaj orijinal kalır
+use_experiment_model: true
