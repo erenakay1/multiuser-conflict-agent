@@ -97,7 +97,8 @@ REFERENCES = [
     "Journal of Statistics, 6(2), 65–70.",
     "Jhamtani, H., Andreas, J., & Van Durme, B. (2025). LLM agents for coordinating multi-user "
     "information gathering. In Findings of the Association for Computational Linguistics: ACL "
-    "2025. https://aclanthology.org/2025.findings-acl.916/",
+    "2025 (pp. 17800–17826). Association for Computational Linguistics. "
+    "https://doi.org/10.18653/v1/2025.findings-acl.916",
     "Lee, C. P., Choi, J., & Mutlu, B. (2025). MAP: Multi-user personalization with collaborative "
     "LLM-powered agents. In Extended Abstracts of the CHI Conference on Human Factors in "
     "Computing Systems. https://doi.org/10.1145/3706599.3719853",
@@ -105,7 +106,8 @@ REFERENCES = [
     "(MUCA): A framework using LLMs to facilitate group conversations. arXiv. "
     "https://arxiv.org/abs/2401.04883",
     "Papachristou, M., Yang, L., & Hsu, C.-C. (2025). Leveraging large language models for "
-    "collective decision-making. arXiv. https://arxiv.org/abs/2311.04928",
+    "collective decision-making. Proceedings of the ACM on Human-Computer Interaction. "
+    "https://doi.org/10.1145/3757418",
     "Rezazadeh, A., Li, Z., Lou, A., Zhao, Y., Wei, W., & Bao, Y. (2025). Collaborative memory: "
     "Multi-user memory sharing in LLM agents with dynamic access control. arXiv. "
     "https://arxiv.org/abs/2505.18279",
@@ -1284,7 +1286,11 @@ def build(template: Path, results: Path, out: Path, det_results: Path | None = N
     b.h1("REFERENCES", numbered=False)
     b.todo(
         BOTH,
-        "APA 7. Metinde atıf yapılmayan kaynakları silin; arXiv / AAAI kayıtlarının cilt ve sayfa bilgilerini yayın sayfasından doğrulayın. Web kaynaklarına erişim tarihi ekleyin.",
+        "APA 7. Metinde atıf yapılmayan kaynakları silin. Yang, Fan, Rezazadeh, Mao (arXiv) ve "
+        "Jhamtani (ACL) kayıtları yayın sayfalarından doğrulandı (17.12.2026). Doğrulanamayanlar: "
+        "Lee et al. (ACM sayfası açılmadı), He et al. 2026 (AAAI sayfası açılmadı; cilt, sayı ve "
+        "sayfa eksik), Papachristou et al. (PACM HCI cilt / sayı / makale numarası eksik). Web "
+        "kaynaklarına erişim tarihi ekleyin.",
     )
     for ref in REFERENCES:
         p = b.clone("body", ref)
