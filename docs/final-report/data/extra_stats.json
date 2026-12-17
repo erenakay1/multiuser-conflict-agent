@@ -1,0 +1,32 @@
+{
+  "s4_majority": {
+    "votes_called": 119,
+    "replies": 369,
+    "parsed_ballots": 292,
+    "parse_rate": 0.791,
+    "unanimous_votes": 14,
+    "options_per_vote": {
+      "2": 119
+    }
+  },
+  "s4_borda": {
+    "votes_called": 128,
+    "replies": 398,
+    "parsed_ballots": 329,
+    "parse_rate": 0.827,
+    "unanimous_votes": 5,
+    "options_per_vote": {
+      "2": 123,
+      "3": 4,
+      "4": 1
+    }
+  },
+  "scenarios_with_interruption": 113,
+  "satisfaction_differs_from_s1": {
+    "s2_hierarchy": 59,
+    "s3_compromise": 64,
+    "s4_majority": 60,
+    "s4_borda": 51
+  },
+  "s4_majority_vs_borda_differ": 26
+}

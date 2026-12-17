@@ -1,0 +1,26 @@
+# H8 tam strateji karşılaştırması (RQ2): 300 senaryo × S0–S4 (S4: çoğunluk + Borda).
+# Oracle dedektör ve altın kısıtlar: tespit/çıkarma hatası devre dışı, yalnızca strateji ölçülür.
+# `LLM_PROVIDER=deepinfra mucon run -c configs/experiments/h8_strategies.yaml`
+# Sonra: `mucon analyze results/<tarih>_h8_strategies`
+name: h8_strategies
+seed: 42
+
+scenarios_dir: data/scenarios
+n_scenarios: 300
+
+strategies:
+  - s0_naive
+  - s1_last_wins
+  - s2_hierarchy
+  - s3_compromise
+  - s4_group_vote
+detectors:
+  - oracle
+s4_methods: [majority, borda]
+
+max_turns: 20
+max_interruptions: 2
+gold_constraints: true
+workers: 6
+
+use_experiment_model: true

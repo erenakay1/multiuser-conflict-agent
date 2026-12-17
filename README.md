@@ -30,12 +30,15 @@ bash scripts/setup_external.sh   # Muses-Bench ve Harness-MU → external/
 ```
 
 Geliştirmede LLM olarak yerel [Ollama](https://ollama.com) kullanılır (`ollama pull llama3.1:8b`).
-Deneylerde `.env` içinde `LLM_PROVIDER=openai` yapılır.
+Deneylerde `LLM_PROVIDER=deepinfra` kullanılır (karar 0002 §3; `DEEPINFRA_API_KEY` `.env` içinde).
 
 ## Komutlar
 
 ```bash
-uv run python -m mucon --help   # generate | detect-eval | run | analyze
+uv run python -m mucon --help   # generate | detect-eval | simulate | run | analyze | ...
+uv run python -m mucon run -c configs/experiments/h8_strategies.yaml --estimate-only  # çağrı/maliyet tahmini
+LLM_PROVIDER=deepinfra uv run python -m mucon run -c configs/experiments/h8_strategies.yaml  # deney
+uv run python -m mucon analyze results/<tarih>_h8_strategies   # metrics.csv, wilcoxon.csv, figures/
 uv run pytest
 uv run ruff check . && uv run ruff format .
 ```

@@ -53,6 +53,7 @@ class PlannerAgent:
         self.actions: list[Action] = []
         self.conflicts: dict[frozenset[str], Conflict] = {}  # oturum boyunca tespit edilenler
         self.n_extraction_errors = 0
+        self._resolved: set[frozenset[str]] = set()  # çözülmüş mesaj çiftleri (mesaj düzeyi)
 
     def on_message(
         self, session: Session, message: Message, *, constraints: list[Constraint] | None = None
@@ -71,11 +72,16 @@ class PlannerAgent:
 
         conflicts = self.detector.detect(session)
         for c in conflicts:
-            self.conflicts.setdefault(frozenset(c.constraint_ids), c)
+            self.conflicts.setdefault(frozenset(c.constraint_ids) or frozenset(c.message_ids), c)
+        if getattr(self.detector, "message_level", False):
+            conflicts = self._refine(session, conflicts)
         action = self.strategy.resolve(session, conflicts)
         dropped = set(action.dropped_constraint_ids)
         if dropped:
             session.constraints[:] = [c for c in session.constraints if c.id not in dropped]
+            self._resolved.update(
+                frozenset(c.message_ids) for c in conflicts if set(c.constraint_ids) & dropped
+            )
         session.constraints.extend(action.added_constraints)
         if action.is_interruption:
             session.messages.append(
@@ -88,6 +94,33 @@ class PlannerAgent:
             )
         self.actions.append(action)
         return action
+
+    def _refine(self, session: Session, conflicts: list[Conflict]) -> list[Conflict]:
+        """Mesaj düzeyindeki dedektörün çakışmalarını stratejiler için daraltır.
+
+        Mesaj düzeyindeki dedektör (zero-shot LLM, DeBERTa) hangi kısıtların çakıştığını
+        söylemez; çakışmayı iki mesajın tüm kısıtlarına eşler ve mesajlar değişmediği için aynı
+        çifti her turda yeniden bildirir. Bu yüzden:
+        - strateji bir mesaj çifti için kısıt düşürdüyse o çift çözülmüş sayılır ve yeniden
+          bildirilmez (yoksa her turda mesajın kalan, ilgisiz kısıtları da düşerdi);
+        - iki mesajın ortak öznitelikli kısıtları varsa çakışma yalnızca onlara eşlenir
+          (ör. "cuma, vegan" × "cumartesi" → yalnızca tarih kısıtları); ortak öznitelik yoksa
+          (dolaylı çakışma) tüm kısıtlar kalır.
+        """
+        cons = {c.id: c for c in session.constraints}
+        out: list[Conflict] = []
+        for conf in conflicts:
+            if frozenset(conf.message_ids) in self._resolved:
+                continue
+            ids = [i for i in conf.constraint_ids if i in cons]
+            by_msg: dict[str | None, set[str]] = {}
+            for i in ids:
+                by_msg.setdefault(cons[i].source_message_id, set()).add(cons[i].type.value)
+            shared = set.intersection(*by_msg.values()) if len(by_msg) >= 2 else set()
+            if shared:
+                ids = [i for i in ids if cons[i].type.value in shared]
+            out.append(conf.model_copy(update={"constraint_ids": ids if len(ids) >= 2 else []}))
+        return out
 
     def finalize(self, session: Session) -> EventPlan:
         """Aktif kısıtlarla en iyi planı seçer (sert kısıt sayısı, sonra yumuşak ağırlık)."""

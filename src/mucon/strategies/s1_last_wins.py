@@ -15,6 +15,9 @@ class LastWinsStrategy(CoordinationStrategy):
 
     def resolve(self, session: Session, conflicts: list[Conflict]) -> Action:
         dropped: set[str] = set()
+        known = {c.id for c in session.constraints}
         for c in conflicts:
+            if len([i for i in c.constraint_ids if i in known]) < 2:
+                continue  # mesaj düzeyinde çakışma, eşleşen kısıt yok (ya da zaten çözüldü)
             dropped.update(newest(session, c)[1])
         return proceed_or_override(session, dropped)

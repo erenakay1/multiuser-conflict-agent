@@ -1,6 +1,8 @@
 """RQ1 — Çakışma dedektörlerinin etiketli veride P/R/F1 değerlendirmesi.
 
-Kullanım: uv run python experiments/run_detector_eval.py configs/experiments/example.yaml
+`mucon detect-eval` komutunun sarmalayıcısı (ayrıntılı seçenekler için: `mucon detect-eval --help`).
+
+Kullanım: uv run python experiments/run_detector_eval.py configs/experiments/h5_detect.yaml
 """
 
 from __future__ import annotations
@@ -8,11 +10,12 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from mucon.__main__ import app
+
 
 def main(config_path: Path) -> None:
     """Etiketli senaryoları yükler, her dedektörü koşar, P/R/F1'i results/ altına yazar."""
-    # TODO(H5): dedektör değerlendirme deneyi
-    raise NotImplementedError
+    app(["detect-eval", "--config", str(config_path)])
 
 
 if __name__ == "__main__":

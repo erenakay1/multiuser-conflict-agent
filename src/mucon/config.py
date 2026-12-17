@@ -71,6 +71,7 @@ class ExperimentConfig(BaseModel):
     max_turns: int = Field(12, gt=0)
     max_interruptions: int = Field(2, ge=0)  # oturum başına yanıtlanan kesinti sayısı
     gold_constraints: bool = True  # sabit mesajlarda altın kısıtlar (false → kısıt çıkarıcı)
+    workers: int = Field(1, gt=0)  # paralel senaryo sayısı (her işçinin kendi LLM istemcisi)
     use_experiment_model: bool = False
     # USD / 1M token (maliyet tahmini ve raporu; DeepInfra Llama-3.3-70B-Turbo, 2026-12-01)
     usd_per_1m_prompt: float = Field(0.10, ge=0.0)

@@ -1,0 +1,33 @@
+// Activity diagram — handling of one user message and the end of a session
+digraph activity {
+  fontname="Times"; nodesep=0.3; ranksep=0.38;
+  node [fontname="Times", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef4fc", color="#257de0"];
+  edge [fontname="Times", fontsize=9, color="#333333"];
+  start [shape=circle, style=filled, fillcolor=black, label="", width=0.18];
+  end [shape=doublecircle, style=filled, fillcolor=black, label="", width=0.14];
+  msg [label="Receive next user message"];
+  extract [label="Extract constraints from the message\n(LLM, or gold constraints)"];
+  detect [label="Detect conflicts among all session constraints"];
+  d1 [shape=diamond, style=filled, fillcolor="#ffffff", color="#333333", label="conflict?"];
+  resolve [label="Strategy decides an action (S0–S4)"];
+  d2 [shape=diamond, style=filled, fillcolor="#ffffff", color="#333333", label="action type"];
+  override [label="Drop / replace losing constraints\n(APPLY_OVERRIDE)"];
+  ask [label="Send question / proposal / vote to users\n(interruption)"];
+  reply [label="Targeted users reply\n(simulated users, LLM)"];
+  d3 [shape=diamond, style=filled, fillcolor="#ffffff", color="#333333", label="more\nmessages?"];
+  plan [label="Select plan: venue, date, start time\n(most hard constraints, then soft weight)"];
+  metrics [label="Compute task success, satisfaction,\nfairness, interruptions, cost"];
+  start -> msg -> extract -> detect -> d1;
+  d1 -> resolve [label="yes"];
+  d1 -> d3 [label="no"];
+  resolve -> d2;
+  d2 -> override [label="override"];
+  d2 -> ask [label="ask / propose / vote"];
+  d2 -> d3 [label="proceed"];
+  override -> d3;
+  ask -> reply;
+  reply -> extract [label="each reply is a new message", constraint=false];
+  d3 -> msg [label="yes", constraint=false];
+  d3 -> plan [label="no"];
+  plan -> metrics -> end;
+}

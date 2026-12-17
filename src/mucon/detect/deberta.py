@@ -48,6 +48,7 @@ class DebertaNLIDetector(ConflictDetector):
     """
 
     name: ClassVar[str] = "deberta"
+    message_level: ClassVar[bool] = True
 
     def __init__(
         self,

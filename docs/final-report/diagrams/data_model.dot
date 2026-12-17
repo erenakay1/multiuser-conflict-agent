@@ -1,0 +1,27 @@
+// Data model — pydantic schemas stored as JSON / JSONL files (no relational database)
+digraph data {
+  rankdir=LR; fontname="Times"; nodesep=0.3; ranksep=0.9;
+  node [shape=record, fontname="Times", fontsize=10, style=filled, fillcolor="#ffffff", color="#333333"];
+  edge [fontname="Times", fontsize=9, color="#333333", arrowhead=none];
+  Scenario [fillcolor="#eef4fc", label="{Scenario|id: str (PK)\ldomain\ldescription\lseed\l}"];
+  Persona [label="{UserPersona|persona: str\l}"];
+  User [label="{User|id: str (PK)\lname\lrank: int\l}"];
+  Constraint [label="{Constraint|id: str (PK)\luser_id (FK)\ltype, operator, value\lstrength: hard \| soft\lweight\lsource_message_id (FK)\lraw_text\l}"];
+  Message [label="{Message|id: str (PK)\lrole: user \| agent\luser_id (FK)\lturn\ltext\l}"];
+  Label [label="{ConflictLabel|scenario_id (FK)\lmessage_ids [2] (FK)\lhas_conflict\lconflict_type\lannotator\l}"];
+  Venue [fillcolor="#eef4fc", label="{Venue|id: str (PK)\lname, location\lcapacity\lprice_per_person\ldiet_options\lavailable_dates\laccessible\ltags\l}"];
+  Run [fillcolor="#fdf1ea", label="{RunResult|run_id: str (PK)\lexperiment\lscenario_id (FK)\lstrategy, detector, seed\ltask_success\luser_satisfaction\ln_turns, n_interruptions\llatency_s, usage\lerror\l}"];
+  Plan [label="{EventPlan|venue_id (FK)\ldate\lstart_time\lbudget_per_person\l}"];
+  Conflict [label="{Conflict|id\lconstraint_ids (FK)\lmessage_ids (FK)\luser_ids (FK)\ltype\ldetector\lconfidence\l}"];
+  Scenario -> Persona [taillabel="1", headlabel="2..4"];
+  Persona -> User [taillabel="1", headlabel="1"];
+  Persona -> Constraint [taillabel="1", headlabel="0..* hidden preferences"];
+  Scenario -> Message [taillabel="1", headlabel="2..7 scripted"];
+  Scenario -> Constraint [taillabel="1", headlabel="0..* gold"];
+  Scenario -> Label [taillabel="1", headlabel="0..*"];
+  Message -> Constraint [taillabel="1", headlabel="0..*"];
+  Scenario -> Run [taillabel="1", headlabel="0..*"];
+  Run -> Plan [taillabel="1", headlabel="0..1"];
+  Run -> Conflict [taillabel="1", headlabel="0..* detected"];
+  Plan -> Venue [taillabel="0..*", headlabel="1"];
+}

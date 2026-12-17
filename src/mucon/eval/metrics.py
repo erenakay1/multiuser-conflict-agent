@@ -11,7 +11,9 @@ from mucon.schemas import (
     ConflictLabel,
     ConflictType,
     Constraint,
+    ConstraintType,
     EventPlan,
+    Operator,
     Scenario,
     Strength,
     TokenUsage,
@@ -44,6 +46,62 @@ def satisfaction(plan: EventPlan, preferences: list[Constraint], db: VenueDB) ->
     if not plan_is_valid(plan, db):
         return 0.0
     return sum(c.weight for c in preferences if satisfies(plan, c, db)) / total
+
+
+TIME_TOLERANCE_H = 4.0  # dereceli memnuniyet: bu kadar saat sapmada saat kısıtının puanı 0 olur
+
+
+def _hours(value: object) -> float:
+    h, m = str(value).split(":")[:2]
+    return int(h) + int(m) / 60
+
+
+def graded_score(
+    plan: EventPlan,
+    constraint: Constraint,
+    db: VenueDB,
+    *,
+    time_tolerance_h: float = TIME_TOLERANCE_H,
+) -> float:
+    """Tek kısıtın dereceli sağlanma puanı, [0, 1] (ek metrik; ikili `satisfies`'ın yumuşatılmışı).
+
+    Sağlanan kısıt 1.0 alır. Sağlanmayan kısıt yalnızca **sayısal sınır** ise (`lte`/`gte`)
+    kısmi puan alır; sapma büyüdükçe puan doğrusal düşer:
+    - bütçe ve kapasite: 1 − |gerçek − istenen| / istenen (istenenin %100'ü kadar sapmada 0),
+    - saat: 1 − saat farkı / `time_tolerance_h`.
+    Tarih, konum, diyet, erişilebilirlik, etkinlik türü ve `eq`/`neq`/`in` kısıtları ikilidir
+    (sağlanmıyorsa 0): "yalnızca salı günü boşum" için çarşamba yarım çözüm değildir.
+    """
+    if satisfies(plan, constraint, db):
+        return 1.0
+    c = constraint
+    if c.operator not in (Operator.LTE, Operator.GTE) or plan.venue_id is None:
+        return 0.0
+    try:
+        venue = db.get(plan.venue_id)
+        if c.type == ConstraintType.BUDGET:
+            wanted = float(c.value)  # type: ignore[arg-type]
+            deviation = abs(venue.price_per_person - wanted) / wanted
+        elif c.type == ConstraintType.CAPACITY:
+            wanted = float(c.value)  # type: ignore[arg-type]
+            deviation = abs(venue.capacity - wanted) / wanted
+        elif c.type == ConstraintType.TIME and plan.start_time is not None:
+            deviation = abs(_hours(plan.start_time) - _hours(c.value)) / time_tolerance_h
+        else:
+            return 0.0
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        return 0.0
+    return min(1.0, max(0.0, 1.0 - deviation))
+
+
+def graded_satisfaction(plan: EventPlan, preferences: list[Constraint], db: VenueDB) -> float:
+    """Ağırlıklı **dereceli** kısıt sağlama oranı, [0, 1] (`satisfaction` ile aynı kurallar)."""
+    total = sum(c.weight for c in preferences)
+    if total == 0:
+        return 1.0
+    if not plan_is_valid(plan, db):
+        return 0.0
+    return sum(c.weight * graded_score(plan, c, db) for c in preferences) / total
 
 
 def task_success(plan: EventPlan, scenario: Scenario, db: VenueDB) -> bool:

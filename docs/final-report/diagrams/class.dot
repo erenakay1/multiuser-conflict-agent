@@ -1,0 +1,38 @@
+// Class diagram — main classes of the mucon package (src/mucon)
+digraph classes {
+  rankdir=BT; fontname="Times"; nodesep=0.18; ranksep=0.5;
+  node [shape=record, fontname="Times", fontsize=11, style=filled, fillcolor="#ffffff", color="#333333"];
+  edge [fontname="Times", fontsize=9, color="#333333"];
+
+  Detector [fillcolor="#eef4fc", label="{«abstract»\nConflictDetector|name: str|detect(session): list[Conflict]}"];
+  Rule [label="{RuleBasedDetector|dates|compare(a, b)}"];
+  Zero [label="{LLMZeroShotDetector|llm, n_errors|build_prompt(session)}"];
+  Deb [label="{DebertaNLIDetector|model_path, threshold|pair_scores(pairs)}"];
+  Oracle [label="{OracleDetector|venue_db|feasible(constraints)}"];
+  Rule -> Detector [arrowhead=empty]; Zero -> Detector [arrowhead=empty];
+  Deb -> Detector [arrowhead=empty]; Oracle -> Detector [arrowhead=empty];
+
+  Strategy [fillcolor="#eef4fc", label="{«abstract»\nCoordinationStrategy|name: str|resolve(session, conflicts): Action}"];
+  S0 [label="{NaiveStrategy (S0)}"];
+  S1 [label="{LastWinsStrategy (S1)}"];
+  S2 [label="{HierarchyStrategy (S2)|asked conflicts}"];
+  S3 [label="{CompromiseStrategy (S3)|llm, venue_db|propose(session, conflicts)}"];
+  S4 [label="{GroupVoteStrategy (S4)|method: majority \| borda|scores(ballots)}"];
+  S0 -> Strategy [arrowhead=empty]; S1 -> Strategy [arrowhead=empty]; S2 -> Strategy [arrowhead=empty];
+  S3 -> Strategy [arrowhead=empty]; S4 -> Strategy [arrowhead=empty];
+
+  Agent [fillcolor="#fdf1ea", label="{PlannerAgent|actions: list[Action]\lconflicts\l|on_message(session, message): Action\lfinalize(session): EventPlan\l}"];
+  Extractor [label="{ConstraintExtractor|llm, dates|extract(message, session)}"];
+  LLM [label="{LLMClient|provider, model\ltotal_usage, n_calls\l|chat(messages)\lstructured(messages, schema)\l}"];
+  DB [label="{VenueDB|venues: list[Venue]|get(id)\lsearch(...)\l}"];
+  Episode [fillcolor="#fdf1ea", label="{Episode|scenario, session\lmax_interruptions, max_turns\l|run(): RunResult}"];
+  User [label="{SimulatedUser|persona: UserPersona|respond(session, action)\lsatisfaction(plan)\l}"];
+  Runner [fillcolor="#fdf1ea", label="{runner (module)|estimate_cost(cfg)\lrun_experiment(cfg): list[RunResult]\lanalyze_runs(runs)\l}"];
+
+  edge [arrowhead=odiamond, arrowtail=none];
+  Detector -> Agent [label="1"]; Strategy -> Agent [label="1"]; Extractor -> Agent [label="1"]; DB -> Agent;
+  Agent -> Episode [label="1"]; User -> Episode [label="2..4"];
+  Episode -> Runner [dir=back, arrowtail=open, arrowhead=none, style=dashed, label="creates"];
+  edge [arrowhead=open, arrowtail=none, style=dashed, label="uses", dir=back, arrowtail=open, arrowhead=none];
+  LLM -> Extractor; LLM -> User; LLM -> S3; LLM -> Zero;
+}
