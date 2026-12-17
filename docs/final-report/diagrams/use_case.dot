@@ -1,0 +1,47 @@
+// Use-case diagram — multi-user event-planning agent and its evaluation pipeline
+digraph usecase {
+  rankdir=LR; fontname="Times"; fontsize=12; nodesep=0.18; ranksep=0.9;
+  node [fontname="Times", fontsize=12];
+  edge [fontname="Times", fontsize=9, arrowhead=none, color="#333333"];
+
+  member [shape=plaintext, label=<<table border="0" cellspacing="0"><tr><td><font point-size="22">&#9786;</font></td></tr><tr><td>Group member<br/>(equal authority)</td></tr></table>>];
+  researcher [shape=plaintext, label=<<table border="0" cellspacing="0"><tr><td><font point-size="22">&#9786;</font></td></tr><tr><td>Researcher</td></tr></table>>];
+  llm [shape=plaintext, label=<<table border="0" cellspacing="0"><tr><td><font point-size="22">&#9786;</font></td></tr><tr><td>&#171;system&#187;<br/>LLM service</td></tr></table>>];
+
+  subgraph cluster_sys {
+    label="Multi-User Conflict-Aware Planning Agent"; style=rounded; color="#555555"; fontsize=12;
+    node [shape=ellipse, style=filled, fillcolor="#eef4fc", color="#257de0"];
+    uc_send [label="Send instruction\n(requirement)"];
+    uc_revise [label="Revise own instruction"];
+    uc_answer [label="Answer clarification\nquestion"];
+    uc_comp [label="Respond to\ncompromise proposal"];
+    uc_vote [label="Cast vote"];
+    uc_plan [label="Receive event plan"];
+    uc_extract [label="Extract constraints"];
+    uc_detect [label="Detect conflicts"];
+    uc_coord [label="Coordinate conflict\n(strategy S0–S4)"];
+  }
+  subgraph cluster_eval {
+    label="Evaluation Pipeline"; style=rounded; color="#555555"; fontsize=12;
+    node [shape=ellipse, style=filled, fillcolor="#fdf1ea", color="#f47230"];
+    uc_gen [label="Generate scenarios"];
+    uc_label [label="Label conflicts"];
+    uc_train [label="Train detector"];
+    uc_run [label="Run experiment"];
+    uc_analyze [label="Analyze results"];
+  }
+
+  member -> {uc_send uc_revise uc_answer uc_comp uc_vote uc_plan};
+  researcher -> {uc_gen uc_label uc_train uc_run uc_analyze};
+  {uc_extract uc_coord} -> llm;
+
+  edge [style=dashed, arrowhead=open, fontsize=9];
+  uc_send -> uc_extract [label="«include»"];
+  uc_extract -> uc_detect [label="«include»", constraint=false];
+  uc_detect -> uc_coord [label="«include»", constraint=false];
+  uc_answer -> uc_detect [style=invis];
+  uc_vote -> uc_coord [style=invis];
+  uc_answer -> uc_coord [label="«extend»", constraint=false];
+  uc_comp -> uc_coord [label="«extend»", constraint=false];
+  uc_vote -> uc_coord [label="«extend»", constraint=false];
+}
