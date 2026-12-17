@@ -16,13 +16,16 @@ strategies:
 detectors:
   - rule_based
   - llm_zero_shot
-  # - deberta          # H6 sonrası etkinleştir
+  # - oracle           # altın çakışmalar (üst sınır)
+  # - deberta          # `deberta_model:` ile fine-tune edilmiş checkpoint verilir
 
 # S4 oylama yöntemleri
 s4_methods: [majority, borda]
 
 # Oturum ayarları
-max_turns: 12
+max_turns: 12             # oturum bu kadar mesaja ulaşınca simüle kullanıcı yanıtı istenmez
+max_interruptions: 2      # oturum başına yanıtlanan kesinti (soru / öneri / oylama)
+gold_constraints: true    # sabit mesajlarda altın kısıtlar; false → kısıt çıkarıcı (LLM)
 
 # false → DEV_MODEL (Ollama), true → EXPERIMENT_MODEL (API). API koşusundan önce maliyet tahmini al!
 use_experiment_model: false

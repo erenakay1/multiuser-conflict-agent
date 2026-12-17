@@ -4,7 +4,8 @@ Akış:
 1. Senaryonun sabit (scripted) kullanıcı mesajları sırayla agent'a verilir.
 2. Agent kesintili bir eylem (soru / uzlaşma / oylama) döndürürse hedeflenen simüle kullanıcılar
    LLM ile yanıt verir; yanıtlar da agent'a verilir. Kesinti sayısı `max_interruptions` ile
-   sınırlıdır (sonsuz döngü olmasın diye).
+   sınırlıdır (sonsuz döngü olmasın diye); `max_turns` verilmişse oturum o kadar mesaja
+   ulaştıktan sonra da yanıt istenmez.
 3. Sohbet bitince agent planı üretir; görev başarısı ve kullanıcı memnuniyeti ölçülür.
 
 `gold_constraints=True` iken sabit mesajların kısıtları senaryodaki altın kısıtlardan alınır
@@ -41,6 +42,7 @@ class Episode:
         *,
         gold_constraints: bool = True,
         max_interruptions: int = 2,
+        max_turns: int | None = None,
     ) -> None:
         self.scenario = scenario
         self.agent = agent
@@ -48,6 +50,7 @@ class Episode:
         self.db = venue_db
         self.gold_constraints = gold_constraints
         self.max_interruptions = max_interruptions
+        self.max_turns = max_turns  # oturum bu kadar mesaja ulaşınca simüle yanıt istenmez
         self.n_interruptions = 0
         self._llms = {id(agent.extractor.llm): agent.extractor.llm}
         self._llms.update({id(u.llm): u.llm for u in users})
@@ -63,6 +66,8 @@ class Episode:
         if scripted and self.gold_constraints:
             gold = [c for c in self.scenario.gold_constraints if c.source_message_id == message.id]
         action = self.agent.on_message(self.session, message, constraints=gold)
+        if self.max_turns is not None and len(self.session.messages) >= self.max_turns:
+            return
         if action.is_interruption and self.n_interruptions < self.max_interruptions:
             self.n_interruptions += 1
             self._replies(action)
