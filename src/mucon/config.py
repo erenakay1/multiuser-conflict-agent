@@ -69,7 +69,12 @@ class ExperimentConfig(BaseModel):
     detectors: list[str] = Field(min_length=1)
     s4_methods: list[Literal["majority", "borda"]] = Field(default_factory=lambda: ["majority"])
     max_turns: int = Field(12, gt=0)
+    max_interruptions: int = Field(2, ge=0)  # oturum başına yanıtlanan kesinti sayısı
+    gold_constraints: bool = True  # sabit mesajlarda altın kısıtlar (false → kısıt çıkarıcı)
     use_experiment_model: bool = False
+    # USD / 1M token (maliyet tahmini ve raporu; DeepInfra Llama-3.3-70B-Turbo, 2026-12-01)
+    usd_per_1m_prompt: float = Field(0.10, ge=0.0)
+    usd_per_1m_completion: float = Field(0.32, ge=0.0)
     # H6: değerlendirmeyi DeBERTa bölmesinin bir kümesiyle sınırla (split_config'teki seed/oranlar)
     split: Literal["train", "validation", "test"] | None = None
     split_config: Path | None = None

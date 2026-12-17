@@ -134,24 +134,24 @@ def detection_report(
 
 
 def fairness_min(satisfaction: dict[str, float]) -> float:
-    """En az memnun kullanıcının memnuniyeti (egaliter / maximin)."""
-    # TODO(H8): metrikler
-    raise NotImplementedError
+    """En az memnun kullanıcının memnuniyeti (egaliter / maximin). Kullanıcı yoksa 0.0."""
+    return min(satisfaction.values(), default=0.0)
 
 
 def fairness_gap(satisfaction: dict[str, float]) -> float:
-    """Kullanıcılar arası memnuniyet farkı (max − min)."""
-    # TODO(H8): metrikler
-    raise NotImplementedError
+    """Kullanıcılar arası memnuniyet farkı (max − min). Kullanıcı yoksa 0.0."""
+    if not satisfaction:
+        return 0.0
+    return max(satisfaction.values()) - min(satisfaction.values())
 
 
 def interruptions(actions: list[Action]) -> int:
     """Kullanıcıyı bölen eylem sayısı (soru, uzlaşma önerisi, oylama)."""
-    # TODO(H8): Action.is_interruption sayımı
-    raise NotImplementedError
+    return sum(a.is_interruption for a in actions)
 
 
 def cost(usage: TokenUsage, *, usd_per_1k_prompt: float, usd_per_1k_completion: float) -> float:
     """Token kullanımının USD maliyeti."""
-    # TODO(H8): maliyet hesabı
-    raise NotImplementedError
+    return (
+        usage.prompt_tokens * usd_per_1k_prompt + usage.completion_tokens * usd_per_1k_completion
+    ) / 1000

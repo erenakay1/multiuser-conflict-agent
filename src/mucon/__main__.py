@@ -925,19 +925,88 @@ def error_analysis_cmd(
 def run(
     config: ConfigOpt = Path("configs/experiments/example.yaml"),
     yes: Annotated[bool, typer.Option("--yes", help="Maliyet onayını atla")] = False,
+    estimate_only: Annotated[
+        bool, typer.Option("--estimate-only", help="Yalnızca çağrı/maliyet tahminini yazdır")
+    ] = False,
+    app_config: AppConfigOpt = DEFAULT_CONFIG_PATH,
 ) -> None:
     """Strateji × dedektör × senaryo deneyini koş."""
-    # TODO(H7): runner.run_experiment bağlantısı (önce estimate_cost + onay)
-    raise NotImplementedError
+    from mucon import runner
+    from mucon.config import load_experiment_config
+    from mucon.llm.client import LLMClient
+
+    exp = load_experiment_config(_abs(config))
+    cfg = load_config(app_config)
+    _venue_db(cfg, create=False)
+    try:
+        scenarios = runner.load_scenarios(exp)
+        est = runner.estimate_cost(exp, scenarios)
+    except ValueError as e:
+        raise typer.BadParameter(str(e)) from e
+    llm = LLMClient.from_config(cfg, experiment=exp.use_experiment_model)
+    typer.echo(
+        f"{exp.name}: {len(scenarios)} senaryo × {len(runner.strategy_labels(exp))} strateji × "
+        f"{len(exp.detectors)} dedektör = {est['n_runs']} koşu  [{llm.provider}/{llm.model}]"
+    )
+    typer.echo(
+        f"LLM çağrısı: beklenen ~{est['n_calls_expected']}, en fazla {est['n_calls_max']}; "
+        f"token: ~{est['prompt_tokens_expected']} girdi + ~{est['completion_tokens_expected']} "
+        f"çıktı; maliyet: ~${runner.estimated_usd(exp, est):.2f} "
+        f"(üst sınır ${runner.estimated_usd(exp, est, upper=True):.2f})"
+    )
+    if estimate_only:
+        return
+    if llm.provider != "ollama" and est["n_calls_max"] and not yes:
+        typer.confirm("API ile koşulacak. Devam?", abort=True)
+
+    def show(res: object) -> None:
+        flag = "ok " if res.task_success else "-- "  # type: ignore[attr-defined]
+        err = f"  ERROR {res.error}" if res.error else ""  # type: ignore[attr-defined]
+        typer.echo(
+            f"{flag}{res.run_id}  turns={res.n_turns} int={res.n_interruptions}{err}"  # type: ignore[attr-defined]
+        )
+
+    runs = runner.run_experiment(exp, cfg, llm=llm, on_result=show)
+    for row in runner.summarize(runs, exp):
+        typer.echo(
+            f"{row['strategy']:<14} {row['detector']:<14} n={row['n']:<4} "
+            f"success={row['task_success']:.3f} sat={row['mean_satisfaction']:.3f} "
+            f"min={row['min_satisfaction']:.3f} gap={row['satisfaction_gap']:.3f} "
+            f"int={row['interruptions']:.2f} turns={row['turns']:.2f} "
+            f"${row['cost_usd']:.3f} err={row['errors']}"
+        )
+    run_dir = _abs(cfg.paths.results_dir) / f"{date.today().isoformat()}_{exp.name}"
+    typer.echo(f"→ {run_dir}")
 
 
 @app.command()
 def analyze(
     results_dir: Annotated[Path, typer.Argument(help="results/<tarih>_<deney>/ klasörü")],
+    correction: Annotated[
+        str, typer.Option(help="Çoklu karşılaştırma düzeltmesi: holm | bonferroni | none")
+    ] = "holm",
 ) -> None:
-    """Sonuçları özetle: metrikler, Wilcoxon, grafikler."""
-    # TODO(H8): analiz
-    raise NotImplementedError
+    """Sonuçları özetle: metrik tablosu (metrics.csv) ve Wilcoxon testleri (wilcoxon.csv)."""
+    from mucon import runner
+
+    path = _abs(results_dir)
+    runs = runner.load_runs(path / "runs.jsonl")
+    if not runs:
+        raise typer.BadParameter(f"{path / 'runs.jsonl'} yok ya da boş")
+    if correction not in ("holm", "bonferroni", "none"):
+        raise typer.BadParameter(f"bilinmeyen düzeltme: {correction}")
+    saved = yaml.safe_load((path / "config.yaml").read_text(encoding="utf-8")) or {}
+    exp = ExperimentConfig.model_validate(saved["experiment"])
+    metrics, tests = runner.analyze_runs(runs, exp, correction=correction)  # type: ignore[arg-type]
+    metrics.to_csv(path / "metrics.csv", index=False)
+    tests.to_csv(path / "wilcoxon.csv", index=False)
+    typer.echo(metrics.round(3).to_string(index=False))
+    if not tests.empty:
+        sig = tests[tests["p_adjusted"] < 0.05]
+        typer.echo(f"\nAnlamlı farklar (p_adjusted < 0.05): {len(sig)} / {len(tests)}")
+        if not sig.empty:
+            typer.echo(sig.round(4).to_string(index=False))
+    typer.echo(f"→ {path / 'metrics.csv'}, {path / 'wilcoxon.csv'}")
 
 
 if __name__ == "__main__":

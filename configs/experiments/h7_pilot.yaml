@@ -1,0 +1,26 @@
+# H7 pilot: uçtan uca pipeline, tüm stratejiler (S0–S4), oracle dedektör, altın kısıtlar.
+# H6 S3 pilotuyla aynı ilk 20 senaryo. `mucon run -c configs/experiments/h7_pilot.yaml`
+# Önce tahmin: `mucon run -c configs/experiments/h7_pilot.yaml --estimate-only`
+name: h7_pilot
+seed: 42
+
+scenarios_dir: data/scenarios
+n_scenarios: 20
+
+strategies:
+  - s0_naive
+  - s1_last_wins
+  - s2_hierarchy
+  - s3_compromise
+  - s4_group_vote
+detectors:
+  - oracle
+s4_methods: [majority, borda]
+
+max_turns: 20
+max_interruptions: 2
+gold_constraints: true
+
+# Raporlanan pilot DeepInfra ile koşulur: `LLM_PROVIDER=deepinfra mucon run -c ...`
+# (yerel deneme için false yapın → DEV_MODEL, Ollama)
+use_experiment_model: true
