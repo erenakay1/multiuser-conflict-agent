@@ -109,3 +109,22 @@ def test_prf1_and_report() -> None:
     rep = detection_report(pred, gold, 2)
     assert rep.recall_by_type == {"direct": 1.0, "range": 0.0}
     assert rep.type_accuracy == 0.0 and rep.typed.precision == 0.0
+
+
+def test_fairness_interruptions_and_cost() -> None:
+    from mucon.eval.metrics import cost, fairness_gap, fairness_min, interruptions
+    from mucon.schemas import Action, ActionType, TokenUsage
+
+    sat = {"u1": 1.0, "u2": 0.25, "u3": 0.5}
+    assert fairness_min(sat) == 0.25 and fairness_gap(sat) == 0.75
+    assert fairness_min({}) == 0.0 and fairness_gap({}) == 0.0
+    actions = [
+        Action(type=ActionType.PROCEED),
+        Action(type=ActionType.CALL_VOTE),
+        Action(type=ActionType.APPLY_OVERRIDE),
+        Action(type=ActionType.ASK_CLARIFICATION),
+        Action(type=ActionType.PROPOSE_COMPROMISE),
+    ]
+    assert interruptions(actions) == 3
+    usage = TokenUsage(prompt_tokens=2000, completion_tokens=500)
+    assert cost(usage, usd_per_1k_prompt=0.1, usd_per_1k_completion=0.4) == pytest.approx(0.4)
