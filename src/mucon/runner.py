@@ -14,7 +14,9 @@ S4, `s4_methods` içindeki her oylama yöntemi için ayrı bir strateji olarak k
 from __future__ import annotations
 
 import json
+import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 from statistics import mean
@@ -28,7 +30,7 @@ from mucon.config import PROJECT_ROOT, AppConfig, ExperimentConfig, load_deberta
 from mucon.detect import DETECTORS
 from mucon.detect.base import ConflictDetector
 from mucon.env.event_planning import VenueDB, planning_window
-from mucon.eval.metrics import cost, fairness_gap, fairness_min
+from mucon.eval.metrics import cost, fairness_gap, fairness_min, graded_satisfaction
 from mucon.extract.constraint_extractor import ConstraintExtractor
 from mucon.llm.client import LLMClient
 from mucon.schemas import ConflictType, Message, RunResult, Scenario, TokenUsage
@@ -314,6 +316,19 @@ def summarize(runs: list[RunResult], cfg: ExperimentConfig) -> list[dict[str, An
     return rows
 
 
+def sort_runs(
+    runs: list[RunResult], cfg: ExperimentConfig, scenarios: list[Scenario]
+) -> list[RunResult]:
+    """Koşuları (senaryo, dedektör, strateji) ızgara sırasına dizer (paralel koşu sırasızdır)."""
+    order = {sc.id: k for k, sc in enumerate(scenarios)}
+    labels = strategy_labels(cfg)
+    rank = {(d, s): k for k, (d, s) in enumerate((d, s) for d in cfg.detectors for s in labels)}
+    return sorted(
+        runs,
+        key=lambda r: (order.get(r.scenario_id, len(order)), rank.get((r.detector, r.strategy), 0)),
+    )
+
+
 def load_runs(path: Path) -> list[RunResult]:
     """`runs.jsonl` → RunResult listesi (dosya yoksa boş)."""
     if not path.exists():
@@ -334,70 +349,93 @@ def run_experiment(
 
     Aynı gün aynı adla yarıda kalmış bir deney varsa bitmiş koşular (run_id) atlanır.
     Hatalı bitmiş koşular (`error` dolu) yeniden denenmez; yeniden koşmak için klasörü silin.
-    `llm` ve `venue_db` testler içindir; verilmezse config'ten kurulur.
+    `cfg.workers > 1` iken senaryolar paralel koşar: her işçi kendi LLM istemcisini ve
+    dedektörlerini kurar (token sayımı istemci başına tutulduğu için), sonuçlar bitiş sırasıyla
+    yazılır. `llm` ve `venue_db` testler içindir; `llm` verilirse tek işçi kullanılır.
     """
     labels = strategy_labels(cfg)
     scenarios = load_scenarios(cfg)
-    llm = llm or LLMClient.from_config(app_cfg, experiment=cfg.use_experiment_model)
     db = venue_db or VenueDB.from_json(_abs(app_cfg.paths.venue_db))
-    detectors = {name: build_detector(name, llm, app_cfg, db, cfg) for name in cfg.detectors}
+    workers = 1 if llm is not None else min(cfg.workers, max(len(scenarios), 1))
 
     run_dir = make_results_dir(cfg, app_cfg)
     runs_path, transcripts_path = run_dir / "runs.jsonl", run_dir / "transcripts.jsonl"
     runs = load_runs(runs_path)
     done = {r.run_id for r in runs}
     n_resumed = len(runs)
+    lock = threading.Lock()
+    clients: list[LLMClient] = []
+
     with (
         runs_path.open("a", encoding="utf-8") as f_runs,
         transcripts_path.open("a", encoding="utf-8") as f_tr,
     ):
-        for sc in scenarios:
-            for detector in detectors.values():
-                for label in labels:
-                    if f"{sc.id}-{label}-{detector.name}" in done:
-                        continue
-                    result, messages = _run_episode(
-                        sc,
-                        build_strategy(label, llm, app_cfg, db),
-                        detector,
-                        app_cfg=app_cfg,
-                        llm=llm,
-                        venue_db=db,
-                        max_turns=cfg.max_turns,
-                        seed=cfg.seed,
-                        max_interruptions=cfg.max_interruptions,
-                        gold_constraints=cfg.gold_constraints,
-                        experiment=cfg.name,
-                        label=label,
-                    )
-                    runs.append(result)
-                    f_runs.write(result.model_dump_json() + "\n")
-                    f_runs.flush()
-                    f_tr.write(
-                        json.dumps(
-                            {
-                                "run_id": result.run_id,
-                                "messages": [m.model_dump(mode="json") for m in messages],
-                            },
-                            ensure_ascii=False,
-                        )
-                        + "\n"
-                    )
-                    f_tr.flush()
-                    if on_result is not None:
-                        on_result(result)
 
+        def save(result: RunResult, messages: list[Message]) -> None:
+            with lock:
+                runs.append(result)
+                f_runs.write(result.model_dump_json() + "\n")
+                f_runs.flush()
+                f_tr.write(
+                    json.dumps(
+                        {
+                            "run_id": result.run_id,
+                            "messages": [m.model_dump(mode="json") for m in messages],
+                        },
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
+                f_tr.flush()
+                if on_result is not None:
+                    on_result(result)
+
+        def work(chunk: list[Scenario]) -> None:
+            client = llm or LLMClient.from_config(app_cfg, experiment=cfg.use_experiment_model)
+            with lock:
+                clients.append(client)
+            detectors = [build_detector(n, client, app_cfg, db, cfg) for n in cfg.detectors]
+            for sc in chunk:
+                for detector in detectors:
+                    for label in labels:
+                        if f"{sc.id}-{label}-{detector.name}" in done:
+                            continue
+                        result, messages = _run_episode(
+                            sc,
+                            build_strategy(label, client, app_cfg, db),
+                            detector,
+                            app_cfg=app_cfg,
+                            llm=client,
+                            venue_db=db,
+                            max_turns=cfg.max_turns,
+                            seed=cfg.seed,
+                            max_interruptions=cfg.max_interruptions,
+                            gold_constraints=cfg.gold_constraints,
+                            experiment=cfg.name,
+                            label=label,
+                        )
+                        save(result, messages)
+
+        if workers == 1:
+            work(scenarios)
+        else:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for future in [pool.submit(work, scenarios[k::workers]) for k in range(workers)]:
+                    future.result()
+
+    runs = sort_runs(runs, cfg, scenarios)
+    results = summarize(runs, cfg)
     summary = {
         "experiment": cfg.name,
-        "model": llm.model,
-        "provider": str(llm.provider),
+        "model": clients[0].model,
+        "provider": str(clients[0].provider),
         "gold_constraints": cfg.gold_constraints,
         "n_scenarios": len(scenarios),
         "n_runs": len(runs),
         "n_runs_resumed": n_resumed,
-        "n_calls_this_session": llm.n_calls,
-        "cost_usd": sum(r["cost_usd"] for r in summarize(runs, cfg)),
-        "results": summarize(runs, cfg),
+        "n_calls_this_session": sum(c.n_calls for c in clients),
+        "cost_usd": sum(r["cost_usd"] for r in results),
+        "results": results,
     }
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return runs
@@ -410,33 +448,67 @@ RUN_METRICS = [
     "mean_satisfaction",
     "min_satisfaction",
     "satisfaction_gap",
+    "graded_mean_satisfaction",
+    "graded_min_satisfaction",
     "n_interruptions",
     "n_turns",
 ]
 
 
-def runs_frame(runs: list[RunResult]) -> pd.DataFrame:
+def scenario_kind(sc: Scenario) -> str:
+    """Senaryo türü (üretecin açıklamasındaki `kind=`): direct, range, indirect, revision, ..."""
+    return sc.description.split("kind=")[-1].strip() if "kind=" in sc.description else "unknown"
+
+
+def runs_frame(
+    runs: list[RunResult],
+    scenarios: list[Scenario] | None = None,
+    venue_db: VenueDB | None = None,
+) -> pd.DataFrame:
     """Koşu başına bir satır: kimlik sütunları + `RUN_METRICS` (istatistik testleri için).
 
-    Plan üretilemeyen koşularda memnuniyet sütunları NaN'dır.
+    Plan üretilemeyen koşularda memnuniyet sütunları NaN'dır. `scenarios` verilirse senaryo
+    türü (`kind`) ve kullanıcı sayısı (`n_users`) eklenir; `venue_db` de verilirse dereceli
+    memnuniyet kaydedilmiş plandan hesaplanır (verilmezse o sütunlar NaN).
     """
     nan = float("nan")
-    return pd.DataFrame(
-        [
+    by_id = {sc.id: sc for sc in scenarios or []}
+    rows: list[dict[str, Any]] = []
+    for r in runs:
+        s = r.user_satisfaction
+        sc = by_id.get(r.scenario_id)
+        graded: dict[str, float] = {}
+        if sc is not None and venue_db is not None and r.plan is not None:
+            graded = {
+                p.user.id: graded_satisfaction(r.plan, p.hidden_preferences, venue_db)
+                for p in sc.personas
+            }
+        rows.append(
             {
                 "scenario_id": r.scenario_id,
                 "strategy": r.strategy,
                 "detector": r.detector,
+                "kind": scenario_kind(sc) if sc is not None else "unknown",
+                "n_users": len(sc.personas) if sc is not None else len(s),
                 "task_success": float(r.task_success),
-                "mean_satisfaction": mean(s.values()) if (s := r.user_satisfaction) else nan,
+                "mean_satisfaction": mean(s.values()) if s else nan,
                 "min_satisfaction": fairness_min(s) if s else nan,
                 "satisfaction_gap": fairness_gap(s) if s else nan,
+                "graded_mean_satisfaction": mean(graded.values()) if graded else nan,
+                "graded_min_satisfaction": fairness_min(graded) if graded else nan,
                 "n_interruptions": r.n_interruptions,
                 "n_turns": r.n_turns,
             }
-            for r in runs
-        ]
-    )
+        )
+    return pd.DataFrame(rows)
+
+
+def breakdown(df: pd.DataFrame, by: str, metrics: list[str] | None = None) -> pd.DataFrame:
+    """(dedektör, `by`, strateji) başına ortalamalar ve koşu sayısı (ör. `by="kind"`)."""
+    metrics = metrics or RUN_METRICS
+    out = df.groupby(["detector", by, "strategy"], sort=False)[metrics].mean()
+    out.insert(0, "n", df.groupby(["detector", by, "strategy"], sort=False).size())
+    return out.reset_index().sort_values(["detector", by], kind="stable").reset_index(drop=True)
 
 
 def analyze_runs(
@@ -444,23 +516,35 @@ def analyze_runs(
     cfg: ExperimentConfig,
     *,
     correction: Literal["holm", "bonferroni", "none"] = "holm",
+    scenarios: list[Scenario] | None = None,
+    venue_db: VenueDB | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(özet tablo, Wilcoxon tablosu). Stratejiler her dedektör içinde ayrı karşılaştırılır;
-    düzeltme her (dedektör, metrik) ailesi içinde uygulanır."""
+    düzeltme her (dedektör, metrik) ailesi içinde uygulanır. `scenarios` ve `venue_db`
+    verilirse özet tabloya dereceli memnuniyet sütunları da eklenir."""
     from mucon.eval.stats import pairwise_wilcoxon
 
-    df = runs_frame(runs)
+    df = runs_frame(runs, scenarios, venue_db)
     tests: list[pd.DataFrame] = []
     for det in dict.fromkeys(df["detector"]) if not df.empty else []:
         sub = df[df["detector"] == det]
         if sub["strategy"].nunique() < 2:
             continue
         for metric in RUN_METRICS:
+            if sub[metric].isna().all():
+                continue
             t = pairwise_wilcoxon(sub, metric, correction=correction)
             t.insert(0, "metric", metric)
             t.insert(0, "detector", det)
             tests.append(t)
-    return (
-        pd.DataFrame(summarize(runs, cfg)),
-        pd.concat(tests, ignore_index=True) if tests else pd.DataFrame(),
-    )
+    metrics = pd.DataFrame(summarize(runs, cfg))
+    if not df.empty and not df["graded_mean_satisfaction"].isna().all():
+        graded = (
+            df.groupby(["strategy", "detector"], sort=False)[
+                ["graded_mean_satisfaction", "graded_min_satisfaction"]
+            ]
+            .mean()
+            .reset_index()
+        )
+        metrics = metrics.merge(graded, on=["strategy", "detector"], how="left")
+    return metrics, pd.concat(tests, ignore_index=True) if tests else pd.DataFrame()

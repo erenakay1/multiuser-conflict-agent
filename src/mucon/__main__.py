@@ -966,7 +966,7 @@ def run(
             f"{flag}{res.run_id}  turns={res.n_turns} int={res.n_interruptions}{err}"  # type: ignore[attr-defined]
         )
 
-    runs = runner.run_experiment(exp, cfg, llm=llm, on_result=show)
+    runs = runner.run_experiment(exp, cfg, on_result=show)
     for row in runner.summarize(runs, exp):
         typer.echo(
             f"{row['strategy']:<14} {row['detector']:<14} n={row['n']:<4} "
@@ -985,8 +985,10 @@ def analyze(
     correction: Annotated[
         str, typer.Option(help="Çoklu karşılaştırma düzeltmesi: holm | bonferroni | none")
     ] = "holm",
+    figures: Annotated[bool, typer.Option("--figures/--no-figures", help="Grafik üret")] = True,
+    app_config: AppConfigOpt = DEFAULT_CONFIG_PATH,
 ) -> None:
-    """Sonuçları özetle: metrik tablosu (metrics.csv) ve Wilcoxon testleri (wilcoxon.csv)."""
+    """Sonuçları özetle: metrics.csv, wilcoxon.csv, tür ve grup büyüklüğü kırılımları, grafikler."""
     from mucon import runner
 
     path = _abs(results_dir)
@@ -997,16 +999,35 @@ def analyze(
         raise typer.BadParameter(f"bilinmeyen düzeltme: {correction}")
     saved = yaml.safe_load((path / "config.yaml").read_text(encoding="utf-8")) or {}
     exp = ExperimentConfig.model_validate(saved["experiment"])
-    metrics, tests = runner.analyze_runs(runs, exp, correction=correction)  # type: ignore[arg-type]
+    cfg = load_config(app_config)
+    db = _venue_db(cfg, create=False)
+    scenarios = runner.load_scenarios(exp)
+    runs = runner.sort_runs(runs, exp, scenarios)
+    metrics, tests = runner.analyze_runs(
+        runs,
+        exp,
+        correction=correction,  # type: ignore[arg-type]
+        scenarios=scenarios,
+        venue_db=db,
+    )
+    df = runner.runs_frame(runs, scenarios, db)
     metrics.to_csv(path / "metrics.csv", index=False)
     tests.to_csv(path / "wilcoxon.csv", index=False)
+    df.to_csv(path / "runs.csv", index=False)
+    runner.breakdown(df, "kind").to_csv(path / "by_kind.csv", index=False)
+    runner.breakdown(df, "n_users").to_csv(path / "by_group_size.csv", index=False)
     typer.echo(metrics.round(3).to_string(index=False))
     if not tests.empty:
         sig = tests[tests["p_adjusted"] < 0.05]
         typer.echo(f"\nAnlamlı farklar (p_adjusted < 0.05): {len(sig)} / {len(tests)}")
         if not sig.empty:
             typer.echo(sig.round(4).to_string(index=False))
-    typer.echo(f"→ {path / 'metrics.csv'}, {path / 'wilcoxon.csv'}")
+    if figures:
+        from mucon.eval.plots import experiment_figures
+
+        for fig in experiment_figures(df, path / "figures"):
+            typer.echo(f"→ {fig}")
+    typer.echo(f"→ {path} (metrics.csv, wilcoxon.csv, runs.csv, by_kind.csv, by_group_size.csv)")
 
 
 if __name__ == "__main__":

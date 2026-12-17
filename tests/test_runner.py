@@ -111,6 +111,19 @@ def test_run_experiment_saves_and_resumes(tmp_path: Path, db: VenueDB) -> None:
     assert {r.run_id for r in again} == {r.run_id for r in runs}
 
 
+def test_run_experiment_parallel_workers(tmp_path: Path) -> None:
+    cfg = _cfg(n_scenarios=12, workers=4)
+    app = _app(tmp_path)  # ollama istemcisi kurulur ama LLM'siz stratejilerde çağrılmaz
+    runs = runner.run_experiment(cfg, app)
+    assert len(runs) == 24 and len({r.run_id for r in runs}) == 24
+    assert [r.scenario_id for r in runs] == sorted(r.scenario_id for r in runs)
+    assert [r.strategy for r in runs[:2]] == NO_LLM
+    serial = runner.run_experiment(_cfg(n_scenarios=12, name="serial"), app)
+    assert [(r.scenario_id, r.strategy, r.task_success, r.user_satisfaction) for r in runs] == [
+        (r.scenario_id, r.strategy, r.task_success, r.user_satisfaction) for r in serial
+    ]
+
+
 def test_run_experiment_s4_end_to_end(tmp_path: Path, db: VenueDB) -> None:
     cfg = _cfg(strategies=["s4_group_vote"], s4_methods=["majority", "borda"], n_scenarios=300)
     scenarios = [
@@ -166,10 +179,23 @@ def test_analyze_runs(tmp_path: Path, db: VenueDB) -> None:
     runs = runner.run_experiment(cfg, _app(tmp_path), llm=llm, venue_db=db)
     df = runner.runs_frame(runs)
     assert len(df) == 80 and set(runner.RUN_METRICS) <= set(df.columns)
+    assert df["graded_mean_satisfaction"].isna().all() and (df["kind"] == "unknown").all()
     metrics, tests = runner.analyze_runs(runs, cfg)
     assert list(metrics["strategy"]) == NO_LLM and (metrics["n"] == 40).all()
-    assert len(tests) == len(runner.RUN_METRICS)
+    assert len(tests) == len(runner.RUN_METRICS) - 2  # dereceli sütunlar yok
     assert {"detector", "metric", "a", "b", "p_value", "p_adjusted"} <= set(tests.columns)
     success = tests[tests.metric == "task_success"].iloc[0]
     s0, s1 = (float(metrics[metrics.strategy == s].task_success.iloc[0]) for s in NO_LLM)
     assert success.mean_a == pytest.approx(s0) and success.mean_b == pytest.approx(s1)
+
+    scenarios = runner.load_scenarios(cfg)
+    full = runner.runs_frame(runs, scenarios, db)
+    assert set(full["kind"]) > {"direct"} and set(full["n_users"]) <= {2, 3, 4}
+    # dereceli puan ikili puandan düşük olamaz
+    assert (full["graded_mean_satisfaction"] >= full["mean_satisfaction"] - 1e-9).all()
+    assert (full["graded_min_satisfaction"] <= full["graded_mean_satisfaction"] + 1e-9).all()
+    metrics, tests = runner.analyze_runs(runs, cfg, scenarios=scenarios, venue_db=db)
+    assert "graded_min_satisfaction" in metrics.columns
+    assert len(tests) == len(runner.RUN_METRICS)
+    by_kind = runner.breakdown(full, "kind")
+    assert by_kind["n"].sum() == 80 and {"kind", "strategy", "task_success"} <= set(by_kind.columns)

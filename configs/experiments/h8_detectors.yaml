@@ -1,0 +1,34 @@
+# H8 ek deney: tespit hatasının stratejilere etkisi (RQ1 × RQ2).
+# DeBERTa'nın eğitimde görmediği test kümesi (46 senaryo) × S0–S4 × üç dedektör:
+# oracle (üst sınır), fine-tune edilmiş DeBERTa, zero-shot LLM. Altın kısıtlar kullanılır,
+# böylece fark yalnızca dedektörden gelir (mesaj düzeyindeki dedektörler çakışmayı mesajların
+# kısıtlarına eşler).
+# `LLM_PROVIDER=deepinfra mucon run -c configs/experiments/h8_detectors.yaml` (`uv sync --extra ml`)
+name: h8_detectors
+seed: 42
+
+scenarios_dir: data/scenarios
+n_scenarios: 300
+split: test
+split_config: configs/experiments/h6_deberta.yaml
+
+strategies:
+  - s0_naive
+  - s1_last_wins
+  - s2_hierarchy
+  - s3_compromise
+  - s4_group_vote
+detectors:
+  - oracle
+  - deberta
+  - llm_zero_shot
+s4_methods: [majority, borda]
+
+deberta_model: results/2026-12-11_h6_deberta/model
+
+max_turns: 20
+max_interruptions: 2
+gold_constraints: true
+workers: 4
+
+use_experiment_model: true
