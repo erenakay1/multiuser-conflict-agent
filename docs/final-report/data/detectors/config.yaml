@@ -1,0 +1,57 @@
+experiment:
+  name: h8_detectors
+  seed: 42
+  scenarios_dir: data/scenarios
+  n_scenarios: 300
+  strategies:
+  - s0_naive
+  - s1_last_wins
+  - s2_hierarchy
+  - s3_compromise
+  - s4_group_vote
+  detectors:
+  - oracle
+  - deberta
+  - llm_zero_shot
+  s4_methods:
+  - majority
+  - borda
+  max_turns: 20
+  max_interruptions: 2
+  gold_constraints: true
+  workers: 4
+  use_experiment_model: true
+  usd_per_1m_prompt: 0.1
+  usd_per_1m_completion: 0.32
+  split: test
+  split_config: configs/experiments/h6_deberta.yaml
+  deberta_model: results/2026-12-11_h6_deberta/model
+  deberta_threshold: null
+app:
+  seed: 42
+  llm:
+    provider: deepinfra
+    dev_model: llama3.1:8b
+    experiment_model: meta-llama/Llama-3.3-70B-Instruct-Turbo
+    ollama_base_url: http://localhost:11434/v1
+    deepinfra_base_url: https://api.deepinfra.com/v1/openai
+    temperature: 0.0
+    max_tokens: 1024
+    timeout_s: 60.0
+  paths:
+    data_dir: data
+    raw_dir: data/raw
+    scenarios_dir: data/scenarios
+    labels_dir: data/labels
+    processed_dir: data/processed
+    results_dir: results
+    external_dir: external
+    venue_db: data/processed/venues.json
+  generation:
+    n_venues: 90
+    n_users_min: 2
+    n_users_max: 4
+    conflict_rate: 0.5
+    near_miss_rate: 0.5
+    window_start: '2026-12-04'
+    window_days: 10
