@@ -167,7 +167,11 @@ def heatmap(
     fig, ax = plt.subplots(figsize=(PAGE_WIDTH_IN, 0.36 * len(rows) + 1.2))
     lo = min(0.5, float(table.min().min()))
     im = ax.imshow(
-        table.to_numpy(dtype=float), cmap="Blues", vmin=lo - 0.15, vmax=1.9, aspect="auto"
+        table.to_numpy(dtype=float),
+        cmap="Blues",
+        vmin=lo - 0.15,
+        vmax=1.9 * max(1.0, float(table.max().max())),
+        aspect="auto",
     )
     ax.set_xticks(range(len(strategies)), [STRATEGY_LABELS.get(s, s) for s in strategies])
     ax.set_yticks(

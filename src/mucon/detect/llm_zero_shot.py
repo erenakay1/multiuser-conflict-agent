@@ -38,6 +38,7 @@ Return JSON: {{"conflicts": [{{"a": <message number>, "b": <message number>, "ty
 
 class LLMZeroShotDetector(ConflictDetector):
     name: ClassVar[str] = "llm_zero_shot"
+    message_level: ClassVar[bool] = True
 
     def __init__(
         self,
