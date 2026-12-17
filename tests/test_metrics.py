@@ -128,3 +128,33 @@ def test_fairness_interruptions_and_cost() -> None:
     assert interruptions(actions) == 3
     usage = TokenUsage(prompt_tokens=2000, completion_tokens=500)
     assert cost(usage, usd_per_1k_prompt=0.1, usd_per_1k_completion=0.4) == pytest.approx(0.4)
+
+
+def test_graded_score(db: VenueDB) -> None:
+    from mucon.eval.metrics import graded_satisfaction, graded_score
+
+    v = db.venues[0]
+    plan = EventPlan(venue_id=v.id, date=v.available_dates[0], start_time="20:00")
+    price, cap = v.price_per_person, v.capacity
+    T, Op = ConstraintType, Operator
+
+    def c(t: ConstraintType, op: Operator, value: object) -> Constraint:
+        return Constraint(id="x", user_id="u1", type=t, operator=op, value=value)  # type: ignore[arg-type]
+
+    assert graded_score(plan, c(T.BUDGET, Op.LTE, price), db) == 1.0
+    assert graded_score(plan, c(T.BUDGET, Op.LTE, price / 1.25), db) == pytest.approx(0.75)
+    assert graded_score(plan, c(T.BUDGET, Op.LTE, price / 3), db) == 0.0
+    assert graded_score(plan, c(T.CAPACITY, Op.GTE, cap * 2), db) == pytest.approx(0.5)
+    assert graded_score(plan, c(T.TIME, Op.LTE, "19:00"), db) == pytest.approx(0.75)
+    assert graded_score(plan, c(T.TIME, Op.LTE, "15:00"), db) == 0.0
+    # kategorik ve eşitlik kısıtları ikili kalır
+    assert graded_score(plan, c(T.DATE, Op.EQ, "1999-01-01"), db) == 0.0
+    assert graded_score(plan, c(T.TIME, Op.EQ, "19:00"), db) == 0.0
+    assert graded_score(plan, c(T.LOCATION, Op.EQ, "Nowhere"), db) == 0.0
+    assert graded_score(plan, c(T.CAPACITY, Op.GTE, "many"), db) == 0.0
+
+    prefs = [c(T.BUDGET, Op.LTE, price / 1.25), c(T.TIME, Op.LTE, "21:00")]
+    assert satisfaction(plan, prefs, db) == 0.5
+    assert graded_satisfaction(plan, prefs, db) == pytest.approx(0.875)
+    assert graded_satisfaction(plan, [], db) == 1.0
+    assert graded_satisfaction(EventPlan(), prefs, db) == 0.0
