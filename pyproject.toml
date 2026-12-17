@@ -55,6 +55,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 [tool.ruff.lint.per-file-ignores]
 # Rapor iskeleti ve diyagram betikleri uzun tablo satırları içerir
 "scripts/build_report_skeleton.py" = ["E501"]
+"scripts/weekly_report_docx.py" = ["E501"]
 "docs/final-report/diagrams/*.py" = ["E501"]
 
 [tool.ruff.lint.isort]
