@@ -46,6 +46,7 @@ dot -Tpng -Gdpi=200 docs/final-report/diagrams/class.dot -o docs/final-report/di
 - [ ] Bölüm 3'te en az 4 benzer uygulama, uygulama başına en fazla 2 görsel.
 - [ ] Bölüm 4.1'de her araç için alt başlık ve logo.
 - [ ] Bölüm 5'te her diyagramın açıklaması; ana senaryo ve en az 2 alt senaryo.
+- [ ] Hiçbir tablo ya da şekil iki sayfaya bölünmüyor; tabloların önünde büyük boşluk kalmadı (metni kaydırın).
 - [ ] İçindekiler, tablo ve şekil listeleri güncel; sayfa numaraları (ön sayfalar i, ii, …; giriş 1'den).
 - [ ] Turnitin'e ilk yükleme (hedef: 21–22 Aralık), benzerlik oranı hocadan öğrenildi.
 - [ ] Hoca onayı; son yükleme 24 Aralık 16:00'dan önce; benzerlik raporu "PLAGIARISM REPORT" sayfasına eklendi.
