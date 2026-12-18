@@ -263,6 +263,8 @@ class Builder:
                 run._r.get_or_add_rPr().get_or_add_rFonts().set(qn("w:cs"), "Times New Roman")
                 par.paragraph_format.space_after = Pt(0)
                 par.paragraph_format.line_spacing = 1.0
+                # Rows chained with keep-with-next: a table that fits on a page is not split.
+                par.paragraph_format.keep_with_next = i < len(rows)
                 cell.width = Cm(widths[j])
         spacer = self.clone("body", "")
         spacer.paragraph_format.space_after = Pt(0)
@@ -606,9 +608,10 @@ def build(template: Path, results: Path, out: Path, det_results: Path | None = N
     )
     b.table(
         "Summary of the Reviewed Studies",
-        ["Study", "Title", "Main finding", "Relation to this project"],
-        literature_rows(),
-        widths=[2.4, 3.4, 5.1, 5.1],
+        # No title column (titles are in the references): the table must fit on one page.
+        ["Study", "Main finding", "Relation to this project"],
+        [[r[0], r[2], r[3]] for r in literature_rows()],
+        widths=[2.6, 6.7, 6.7],
     )
 
     # 3 ------------------------------------------------------------------------------------
@@ -687,7 +690,8 @@ def build(template: Path, results: Path, out: Path, det_results: Path | None = N
     b.todo(
         BOTH,
         "Şablon her araç için alt başlık, ne için kullanıldığı ve logosunu istiyor. Tablo özet "
-        "içindir; logoları siz ekleyin.",
+        "içindir (metinde Tablo 4.1'e atıf yapın); alt başlıklar tablonun altında. Az kullanılan "
+        "araçları tek alt başlıkta birleştirebilirsiniz.",
     )
     b.table(
         "Tools and Technologies Used",
@@ -695,6 +699,9 @@ def build(template: Path, results: Path, out: Path, det_results: Path | None = N
         tool_rows(),
         widths=[5.5, 2.5, 8.0],
     )
+    for n, (tool, _version, purpose) in enumerate(tool_rows(), start=1):
+        b.h3(f"4.1.{n}. {tool}")
+        b.todo(BOTH, f"Ne olduğu ve projede ne için kullanıldığı ({purpose}); logo eklenecek.")
     b.h2("4.2. Event-Planning Environment")
     b.todo(
         E,
@@ -865,8 +872,16 @@ def build(template: Path, results: Path, out: Path, det_results: Path | None = N
         ],
         widths=[3.0, 7.6, 3.0, 2.4],
     )
-    b.todo(E, "S0, S1, S2: her biri için alt başlık (4.6.1–4.6.3).")
-    b.todo(Y, "S3 ve S4: her biri için alt başlık (4.6.4–4.6.5); S4'te oy ayrıştırma (“VOTE: A”).")
+    b.h3("4.6.1. S0: Naive Strategy")
+    b.todo(E, "Çakışmayı yok sayar; tüm kısıtlar etkin kalır. Karşılaştırma tabanı.")
+    b.h3("4.6.2. S1: Last-Instruction-Wins Strategy")
+    b.todo(E, "En yeni talimat geçerli olur; kullanıcıya soru sorulmaz.")
+    b.h3("4.6.3. S2: Authority-Hierarchy Strategy")
+    b.todo(E, "Literatürdeki yaklaşım; eşit yetkide ilgili kullanıcılara bir kez sorar, sonra S1.")
+    b.h3("4.6.4. S3: LLM Compromise Strategy")
+    b.todo(Y, "LLM bir kez 1–2 somut seçenek önerir; sonra orta değer ya da adil vazgeçme.")
+    b.h3("4.6.5. S4: Group Vote Strategy")
+    b.todo(Y, "Tüm grup bir kez oy verir (çoğunluk / Borda); oy ayrıştırma (“VOTE: A”), eşitlik.")
     b.h2("4.7. Simulated Users")
     b.todo(
         E,
